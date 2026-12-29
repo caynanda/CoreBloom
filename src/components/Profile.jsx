@@ -31,6 +31,34 @@ export default function Profile() {
         <label htmlFor="weight">Weight (kg)</label>
         <input id="weight" className="input" type="number" value={profile.weightKg} onChange={(e) => setProfile({ ...profile, weightKg: Number(e.target.value) })} />
       </div>
+      <div className="field">
+        <label htmlFor="activity">Daily activity outside workouts</label>
+        <select id="activity" className="select" value={profile.activity} onChange={(e) => setProfile({ ...profile, activity: e.target.value })}>
+          <option value="sedentary">Mostly seated</option>
+          <option value="light">Lightly active</option>
+          <option value="moderate">On your feet a fair amount</option>
+          <option value="active">Very active</option>
+        </select>
+      </div>
+      <div className="field">
+        <label htmlFor="bells">Dumbbell weights you own (lb)</label>
+        <input
+          id="bells"
+          className="input"
+          defaultValue={(profile.weights.dumbbellLb || []).join(', ')}
+          onBlur={(e) => setProfile({
+            ...profile,
+            weights: {
+              ...profile.weights,
+              dumbbellLb: e.target.value.split(',').map((n) => Number(n.trim())).filter((n) => n > 0),
+            },
+          })}
+        />
+      </div>
+      <div className="field">
+        <label htmlFor="bar">Barbell load (lb)</label>
+        <input id="bar" className="input" type="number" value={profile.weights.barbellLb} onChange={(e) => setProfile({ ...profile, weights: { ...profile.weights, barbellLb: Number(e.target.value) } })} />
+      </div>
       <label className="toggle"><span>Knee-friendly mode</span><input className="check" type="checkbox" checked={profile.kneeFriendly} onChange={(e) => setProfile({ ...profile, kneeFriendly: e.target.checked })} /></label>
       <label className="toggle"><span>Postpartum core mode</span><input className="check" type="checkbox" checked={profile.postpartumCore} onChange={(e) => setProfile({ ...profile, postpartumCore: e.target.checked })} /></label>
       <label className="toggle"><span>Dizziness precautions</span><input className="check" type="checkbox" checked={profile.dizzinessCare} onChange={(e) => setProfile({ ...profile, dizzinessCare: e.target.checked })} /></label>
@@ -45,6 +73,10 @@ export default function Profile() {
       </div>
       <button className="btn btn-primary" type="button" onClick={save}>Save on this device</button>
       {saved && <p className="banner" style={{ marginTop: 12 }}>Saved.</p>}
+      <article className="card" style={{ marginTop: 16 }}>
+        <h2>Image credits</h2>
+        <p className="muted">Glute bridge drawings are from Everkinetic by Greg Priday, CC BY-SA 4.0. Other form figures are original CoreBloom drawings.</p>
+      </article>
       <div style={{ marginTop: 16 }}><Disclaimer /></div>
     </div>
   );

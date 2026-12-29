@@ -57,7 +57,7 @@ export const MEALS = [
     ],
     recipe: [
       'Simmer oats in milk for 5 minutes.',
-      'Stir in cottage cheese.',
+      'Stir in the cottage cheese until the oats are creamy. The cottage cheese is mixed through the bowl on purpose.',
       'Slice the banana on top.',
       'Add peanut butter and cinnamon.',
     ],

@@ -1,5 +1,6 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import { getPoseFamily } from '../lib/poses.js';
+import { getExerciseProps, getLicensedVisual } from '../data/visuals.js';
 
 const SKIN = '#E2B089';
 const SKIN_D = '#C99572';
@@ -14,91 +15,60 @@ function lerp(a, b, t) {
   return a + (b - a) * t;
 }
 
-function lerpPt(a, b, t) {
-  if (!a || !b) {
-    return a || b;
-  }
-  return [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
-}
-
 function mixPose(a, b, t) {
-  const out = {};
-  const keys = new Set([...Object.keys(a || {}), ...Object.keys(b || {})]);
-  keys.forEach((key) => {
+  const out = { ...(a || {}) };
+  Object.keys(b || {}).forEach((key) => {
     const av = a ? a[key] : undefined;
-    const bv = b ? b[key] : undefined;
-    if (Array.isArray(av) && Array.isArray(bv) && typeof av[0] === 'number') {
-      out[key] = lerpPt(av, bv, t);
+    const bv = b[key];
+    if (av == null) {
+      if (t > 0) {
+        out[key] = bv;
+      }
+      return;
+    }
+    if (Array.isArray(av) && Array.isArray(bv)) {
+      out[key] = [lerp(av[0], bv[0], t), lerp(av[1], bv[1], t)];
     } else {
-      out[key] = t < 0.5 ? (av ?? bv) : (bv ?? av);
+      out[key] = t < 0.5 ? av : bv;
     }
   });
   return out;
 }
 
-function Capsule({ a, b, w, fill }) {
-  if (!a || !b) {
-    return null;
-  }
-  return (
-    <line
-      x1={a[0]}
-      y1={a[1]}
-      x2={b[0]}
-      y2={b[1]}
-      stroke={fill}
-      strokeWidth={w}
-      strokeLinecap="round"
-    />
-  );
+function Limb({ a, b, w, fill }) {
+  if (!a || !b) return null;
+  return <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={fill} strokeWidth={w} strokeLinecap="round" />;
 }
 
-function Shoe({ heel, toe, fill }) {
-  if (!heel || !toe) {
-    return null;
-  }
-  const mx = (heel[0] + toe[0]) / 2;
-  const my = (heel[1] + toe[1]) / 2;
-  const ang = (Math.atan2(toe[1] - heel[1], toe[0] - heel[0]) * 180) / Math.PI;
-  const len = Math.max(10, Math.hypot(toe[0] - heel[0], toe[1] - heel[1]));
-  return (
-    <ellipse
-      cx={mx}
-      cy={my}
-      rx={len / 2 + 1.4}
-      ry={4}
-      fill={fill}
-      transform={`rotate(${ang} ${mx} ${my})`}
-    />
-  );
+function Shoe({ heel, toe, ankle, fill }) {
+  const h = heel || (ankle ? [ankle[0] - 12, ankle[1] + 8] : null);
+  const t = toe || (ankle ? [ankle[0] + 16, ankle[1] + 8] : null);
+  if (!h || !t) return null;
+  const mx = (h[0] + t[0]) / 2;
+  const my = (h[1] + t[1]) / 2;
+  const ang = (Math.atan2(t[1] - h[1], t[0] - h[0]) * 180) / Math.PI;
+  const len = Math.max(12, Math.hypot(t[0] - h[0], t[1] - h[1]));
+  return <ellipse cx={mx} cy={my} rx={len / 2 + 1} ry={4.2} fill={fill} transform={`rotate(${ang} ${mx} ${my})`} />;
 }
 
-function HeadSide({ c, facing = 1 }) {
-  if (!c) {
-    return null;
+function Head({ c, facing = 1, front = false }) {
+  if (!c) return null;
+  if (front) {
+    return (
+      <g>
+        <ellipse cx={c[0]} cy={c[1] + 1} rx="13" ry="14" fill={HAIR} />
+        <ellipse cx={c[0]} cy={c[1]} rx="11" ry="12" fill={SKIN} />
+        <circle cx={c[0] - 3.5} cy={c[1] - 1} r="1.3" fill="#2C2A28" />
+        <circle cx={c[0] + 3.5} cy={c[1] - 1} r="1.3" fill="#2C2A28" />
+      </g>
+    );
   }
   return (
     <g>
-      <ellipse cx={c[0] - facing * 1.2} cy={c[1] + 0.4} rx="12" ry="13.2" fill={HAIR} />
-      <ellipse cx={c[0]} cy={c[1]} rx="10.4" ry="11.8" fill={SKIN} />
-      <ellipse cx={c[0] + facing * 8.4} cy={c[1] + 1.4} rx="2.2" ry="2.7" fill={SKIN} />
-      <circle cx={c[0] + facing * 3.6} cy={c[1] - 1.1} r="1.2" fill="#2C2A28" />
-      <ellipse cx={c[0] - facing * 3.5} cy={c[1] - 9.5} rx="7.5" ry="5.2" fill={HAIR} />
-    </g>
-  );
-}
-
-function HeadFront({ c }) {
-  if (!c) {
-    return null;
-  }
-  return (
-    <g>
-      <ellipse cx={c[0]} cy={c[1] + 0.6} rx="12.4" ry="13.4" fill={HAIR} />
-      <ellipse cx={c[0]} cy={c[1]} rx="10.6" ry="11.8" fill={SKIN} />
-      <circle cx={c[0] - 3.4} cy={c[1] - 0.8} r="1.2" fill="#2C2A28" />
-      <circle cx={c[0] + 3.4} cy={c[1] - 0.8} r="1.2" fill="#2C2A28" />
-      <ellipse cx={c[0]} cy={c[1] - 10} rx="9.2" ry="5" fill={HAIR} />
+      <ellipse cx={c[0] - facing * 1.4} cy={c[1]} rx="12.5" ry="13.5" fill={HAIR} />
+      <ellipse cx={c[0]} cy={c[1]} rx="10.6" ry="12" fill={SKIN} />
+      <ellipse cx={c[0] + facing * 8.2} cy={c[1] + 1.2} rx="2.2" ry="2.6" fill={SKIN} />
+      <circle cx={c[0] + facing * 3.4} cy={c[1] - 1.2} r="1.2" fill="#2C2A28" />
     </g>
   );
 }
@@ -106,212 +76,278 @@ function HeadFront({ c }) {
 function Props({ props }) {
   return (
     <g>
-      {props.includes('mat') && <rect x="18" y="186" width="264" height="10" rx="3" fill="#C9D9C4" />}
+      {props.includes('mat') && <rect x="20" y="188" width="280" height="10" rx="3" fill="#C9D9C4" />}
       {props.includes('chair') && (
         <g>
-          <rect x="46" y="86" width="9" height="66" rx="2" fill="#8B6A4A" />
-          <rect x="46" y="148" width="78" height="9" rx="2" fill="#A67C52" />
-          <rect x="52" y="157" width="7" height="50" fill="#8B6A4A" />
-          <rect x="108" y="157" width="7" height="50" fill="#8B6A4A" />
+          <rect x="62" y="84" width="10" height="62" rx="2" fill="#8B6A4A" />
+          <rect x="62" y="142" width="78" height="10" rx="2" fill="#A67C52" />
+          <rect x="68" y="152" width="8" height="56" fill="#8B6A4A" />
+          <rect x="124" y="152" width="8" height="56" fill="#8B6A4A" />
         </g>
       )}
-      {props.includes('wall') && <rect x="108" y="24" width="12" height="184" rx="2" fill="#C9BBA8" />}
-      {props.includes('step') && <rect x="168" y="174" width="54" height="16" rx="3" fill="#A67C52" />}
-      {props.includes('bench') && <rect x="118" y="168" width="70" height="10" rx="2" fill="#A67C52" />}
-      {props.includes('roller') && <ellipse cx="156" cy="176" rx="22" ry="8" fill="#D7C4A8" />}
-      {(props.includes('band-door') || props.includes('band-door-high')) && (
+      {props.includes('wall') && <rect x="118" y="22" width="12" height="186" rx="2" fill="#C9BBA8" />}
+      {props.includes('incline') && (
         <g>
-          <rect x="22" y="24" width="10" height="184" rx="2" fill="#8A8178" />
-          <circle cx="32" cy={props.includes('band-door-high') ? 48 : 104} r="4" fill="#5C564F" />
+          <rect x="78" y="148" width="70" height="12" rx="2" fill="#A67C52" />
+          <rect x="86" y="160" width="8" height="28" fill="#8B6A4A" />
+          <rect x="132" y="160" width="8" height="28" fill="#8B6A4A" />
+        </g>
+      )}
+      {props.includes('step') && (
+        <g>
+          <rect x="148" y="168" width="112" height="36" rx="3" fill="#A67C52" />
+          <rect x="148" y="168" width="112" height="7" rx="2" fill="#C49268" />
+        </g>
+      )}
+      {props.includes('bench') && <rect x="118" y="156" width="86" height="12" rx="2" fill="#A67C52" />}
+      {props.includes('bench-thrust') && (
+        <g>
+          <rect x="46" y="138" width="72" height="12" rx="2" fill="#A67C52" />
+          <rect x="54" y="150" width="8" height="38" fill="#8B6A4A" />
+          <rect x="100" y="150" width="8" height="38" fill="#8B6A4A" />
+        </g>
+      )}
+      {props.includes('roller') && <ellipse cx="168" cy="176" rx="28" ry="10" fill="#C4A882" stroke="#8B7355" strokeWidth="2" />}
+      {props.includes('door') && (
+        <g>
+          <rect x="18" y="18" width="12" height="190" rx="2" fill="#8A8178" />
+          <circle cx="30" cy="96" r="4" fill="#5C564F" />
         </g>
       )}
     </g>
   );
 }
 
-function SideFigure({ pose, props }) {
+function SideBody({ pose, props }) {
+  const neck = pose.neck || (pose.head && pose.chest ? [(pose.head[0] + pose.chest[0]) / 2, (pose.head[1] + pose.chest[1]) / 2] : null);
   return (
     <g>
-      <Capsule a={pose.fShoulder} b={pose.fElbow} w={9} fill={TOP_D} />
-      <Capsule a={pose.fElbow} b={pose.fHand} w={7.4} fill={SKIN_D} />
-      <Capsule a={pose.fHip} b={pose.fKnee} w={13} fill={LEG_D} />
-      <Capsule a={pose.fKnee} b={pose.fAnkle} w={10} fill={LEG_D} />
-      <Shoe heel={pose.fHeel} toe={pose.fToe} fill="#E7DFD2" />
-      <Capsule a={pose.hip} b={pose.chest} w={24} fill={TOP} />
-      <Capsule a={pose.chest} b={pose.neck} w={13} fill={TOP} />
-      <ellipse cx={pose.hip?.[0]} cy={pose.hip?.[1]} rx="13.5" ry="11.5" fill={LEG} />
-      <Capsule a={pose.hip} b={pose.knee} w={14.5} fill={LEG} />
-      <Capsule a={pose.knee} b={pose.ankle} w={11} fill={LEG} />
-      <Shoe heel={pose.heel} toe={pose.toe} fill={SHOE} />
-      <Capsule a={pose.shoulder} b={pose.elbow} w={10.2} fill={TOP} />
-      <Capsule a={pose.elbow} b={pose.hand} w={8} fill={SKIN} />
-      {pose.hand && <ellipse cx={pose.hand[0]} cy={pose.hand[1]} rx="4.3" ry="3.6" fill={SKIN} />}
-      <Capsule a={pose.neck} b={pose.head} w={8} fill={SKIN} />
-      <HeadSide c={pose.head} facing={pose.facing || 1} />
-      {props.includes('dumbbell') && pose.hand && (
+      <Limb a={pose.fShoulder} b={pose.fElbow} w={9} fill={TOP_D} />
+      <Limb a={pose.fElbow} b={pose.fHand} w={7.5} fill={SKIN_D} />
+      <Limb a={pose.fHip} b={pose.fKnee} w={13} fill={LEG_D} />
+      <Limb a={pose.fKnee} b={pose.fAnkle} w={10} fill={LEG_D} />
+      <Shoe heel={pose.fHeel} toe={pose.fToe} ankle={pose.fAnkle} fill="#E7DFD2" />
+      <Limb a={pose.hip} b={pose.chest} w={24} fill={TOP} />
+      <Limb a={pose.chest} b={neck} w={14} fill={TOP} />
+      {pose.hip && <ellipse cx={pose.hip[0]} cy={pose.hip[1]} rx="14" ry="12" fill={LEG} />}
+      <Limb a={pose.hip} b={pose.knee} w={15} fill={LEG} />
+      <Limb a={pose.knee} b={pose.ankle} w={11} fill={LEG} />
+      <Shoe heel={pose.heel} toe={pose.toe} ankle={pose.ankle} fill={SHOE} />
+      <Limb a={pose.shoulder} b={pose.elbow} w={10} fill={TOP} />
+      <Limb a={pose.elbow} b={pose.hand} w={8} fill={SKIN} />
+      {pose.hand && <ellipse cx={pose.hand[0]} cy={pose.hand[1]} rx="4.4" ry="3.6" fill={SKIN} />}
+      <Limb a={neck} b={pose.head} w={8} fill={SKIN} />
+      <Head c={pose.head} facing={pose.facing || 1} />
+      {props.includes('dumbbell-hips') && pose.hip && (
         <g>
-          <rect x={pose.hand[0] - 8} y={pose.hand[1] - 3} width="16" height="6" rx="2" fill="#5C564F" />
+          <rect x={pose.hip[0] - 12} y={pose.hip[1] - 16} width="24" height="8" rx="2" fill="#5C564F" />
         </g>
       )}
-      {props.includes('dumbbell-chest') && pose.hand && (
-        <rect x={pose.hand[0] - 7} y={pose.hand[1] - 4} width="14" height="8" rx="2" fill="#5C564F" />
+      {(props.includes('dumbbell') || props.includes('dumbbell-chest')) && pose.hand && (
+        <g>
+          <rect x={pose.hand[0] - 9} y={pose.hand[1] - 3.5} width="18" height="7" rx="2" fill="#5C564F" />
+          {pose.fHand && <rect x={pose.fHand[0] - 8} y={pose.fHand[1] - 3} width="16" height="6" rx="2" fill="#4A453F" />}
+        </g>
       )}
       {props.includes('kettlebell') && pose.hand && (
         <g>
           <rect x={pose.hand[0] - 4} y={pose.hand[1] - 8} width="8" height="6" rx="2" fill="#5C564F" />
-          <circle cx={pose.hand[0]} cy={pose.hand[1] + 6} r="8" fill="#3A4540" />
+          <circle cx={pose.hand[0]} cy={pose.hand[1] + 7} r="8" fill="#3A4540" />
         </g>
       )}
       {props.includes('barbell') && pose.hand && (
-        <rect x={pose.hand[0] - 28} y={pose.hand[1] - 2} width="56" height="4" rx="2" fill="#5C564F" />
+        <g>
+          <rect x={pose.hand[0] - 34} y={pose.hand[1] - 2} width="68" height="4" rx="2" fill="#5C564F" />
+          <rect x={pose.hand[0] - 38} y={pose.hand[1] - 10} width="8" height="20" rx="2" fill="#3A4540" />
+          <rect x={pose.hand[0] + 30} y={pose.hand[1] - 10} width="8" height="20" rx="2" fill="#3A4540" />
+        </g>
       )}
     </g>
   );
 }
 
-function FrontFigure({ pose }) {
+function FrontBody({ pose }) {
+  const neck = pose.neck || [pose.head[0], pose.head[1] + 16];
   return (
     <g>
-      <Capsule a={pose.lHip} b={pose.lKnee} w={13} fill={LEG_D} />
-      <Capsule a={pose.lKnee} b={pose.lAnkle} w={10.5} fill={LEG_D} />
-      <Shoe heel={pose.lHeel} toe={pose.lToe} fill="#E7DFD2" />
-      <Capsule a={pose.rHip} b={pose.rKnee} w={14} fill={LEG} />
-      <Capsule a={pose.rKnee} b={pose.rAnkle} w={11} fill={LEG} />
-      <Shoe heel={pose.rHeel} toe={pose.rToe} fill={SHOE} />
+      <Limb a={pose.lHip} b={pose.lKnee} w={13} fill={LEG_D} />
+      <Limb a={pose.lKnee} b={pose.lAnkle} w={10.5} fill={LEG_D} />
+      <Shoe heel={pose.lHeel} toe={pose.lToe} ankle={pose.lAnkle} fill="#E7DFD2" />
+      <Limb a={pose.rHip} b={pose.rKnee} w={14} fill={LEG} />
+      <Limb a={pose.rKnee} b={pose.rAnkle} w={11} fill={LEG} />
+      <Shoe heel={pose.rHeel} toe={pose.rToe} ankle={pose.rAnkle} fill={SHOE} />
       <path
-        d={`M ${pose.lShoulder[0] - 2} ${pose.lShoulder[1]}
-            Q ${pose.chest[0]} ${pose.chest[1] - 8} ${pose.rShoulder[0] + 2} ${pose.rShoulder[1]}
-            L ${pose.rHip[0] + 5} ${pose.rHip[1]}
-            Q ${pose.chest[0]} ${pose.hip[1] + 8} ${pose.lHip[0] - 5} ${pose.lHip[1]} Z`}
+        d={`M ${pose.lShoulder[0]} ${pose.lShoulder[1]} Q ${pose.chest[0]} ${pose.chest[1] - 10} ${pose.rShoulder[0]} ${pose.rShoulder[1]} L ${pose.rHip[0] + 4} ${pose.rHip[1]} Q ${pose.hip[0]} ${pose.hip[1] + 10} ${pose.lHip[0] - 4} ${pose.lHip[1]} Z`}
         fill={TOP}
       />
       <ellipse cx={pose.hip[0]} cy={pose.hip[1]} rx="20" ry="12" fill={LEG} />
-      <Capsule a={pose.lShoulder} b={pose.lElbow} w={9.2} fill={TOP_D} />
-      <Capsule a={pose.lElbow} b={pose.lHand || pose.hands} w={8} fill={SKIN_D} />
-      <Capsule a={pose.rShoulder} b={pose.rElbow} w={10} fill={TOP} />
-      <Capsule a={pose.rElbow} b={pose.rHand || pose.hands} w={8.4} fill={SKIN} />
-      <Capsule a={pose.neck} b={pose.head} w={8} fill={SKIN} />
-      <HeadFront c={pose.head} />
+      <Limb a={pose.lShoulder} b={pose.lElbow} w={9} fill={TOP_D} />
+      <Limb a={pose.lElbow} b={pose.lHand} w={8} fill={SKIN_D} />
+      <Limb a={pose.rShoulder} b={pose.rElbow} w={10} fill={TOP} />
+      <Limb a={pose.rElbow} b={pose.rHand} w={8.4} fill={SKIN} />
+      {pose.lHand && <ellipse cx={pose.lHand[0]} cy={pose.lHand[1]} rx="4.2" ry="3.5" fill={SKIN} />}
+      {pose.rHand && <ellipse cx={pose.rHand[0]} cy={pose.rHand[1]} rx="4.2" ry="3.5" fill={SKIN} />}
+      <Limb a={neck} b={pose.head} w={8} fill={SKIN} />
+      <Head c={pose.head} front />
     </g>
   );
 }
 
-function QuadFigure({ pose }) {
-  return (
-    <g>
-      <Capsule a={pose.hip} b={pose.knee} w={14} fill={LEG} />
-      <Capsule a={pose.knee} b={[pose.knee[0] + 8, 186]} w={10} fill={LEG} />
-      <Capsule a={pose.chest} b={pose.hip} w={22} fill={TOP} />
-      <Capsule a={pose.chest} b={pose.hand} w={9} fill={SKIN} />
-      {pose.extKnee && <Capsule a={pose.hip} b={pose.extKnee} w={12} fill={LEG_D} />}
-      {pose.extAnkle && <Capsule a={pose.extKnee} b={pose.extAnkle} w={9} fill={LEG_D} />}
-      <Capsule a={pose.neck} b={pose.head} w={8} fill={SKIN} />
-      <HeadSide c={pose.head} facing={-1} />
-    </g>
-  );
-}
-
-function PushFigure({ pose }) {
-  if (pose.hip && pose.knee && pose.hand && !pose.ankle && pose.head?.[1] > 100) {
-    return <QuadFigure pose={pose} />;
-  }
-  if (!pose.ankle) {
-    return <SideFigure pose={pose} props={[]} />;
+function FrontWeights({ props, pose }) {
+  if (!props.includes('dumbbell') || !pose.lHand || !pose.rHand) {
+    return null;
   }
   return (
     <g>
-      <Capsule a={pose.hip} b={pose.knee} w={13} fill={LEG} />
-      <Capsule a={pose.knee} b={pose.ankle} w={10} fill={LEG} />
-      <Capsule a={pose.chest} b={pose.hip} w={22} fill={TOP} />
-      <Capsule a={pose.chest} b={pose.hand} w={9} fill={SKIN} />
-      <Capsule a={pose.neck} b={pose.head} w={8} fill={SKIN} />
-      <HeadSide c={pose.head} facing={-1} />
+      <rect x={pose.lHand[0] - 8} y={pose.lHand[1] - 3} width="16" height="6" rx="2" fill="#5C564F" />
+      <rect x={pose.rHand[0] - 8} y={pose.rHand[1] - 3} width="16" height="6" rx="2" fill="#5C564F" />
     </g>
   );
 }
 
-function BandLine({ props, pose }) {
-  if (props.includes('band-door') && pose.hands) {
-    return <path d={`M 32 104 Q ${(32 + pose.hands[0]) / 2} 98 ${pose.hands[0]} ${pose.hands[1]}`} fill="none" stroke="#DB2777" strokeWidth="3.4" strokeLinecap="round" />;
+function Bands({ props, pose }) {
+  if (props.includes('band-hands') && pose.lHand && pose.rHand) {
+    return <line x1={pose.lHand[0]} y1={pose.lHand[1] - 6} x2={pose.rHand[0]} y2={pose.rHand[1] - 6} stroke="#DB2777" strokeWidth="4" strokeLinecap="round" />;
   }
-  if (props.includes('band-door') && pose.hand) {
-    return <path d={`M 32 104 Q ${(32 + pose.hand[0]) / 2} 96 ${pose.hand[0]} ${pose.hand[1]}`} fill="none" stroke="#DB2777" strokeWidth="3.4" strokeLinecap="round" />;
-  }
-  if (props.includes('band-door-high') && pose.lHand && pose.rHand) {
+  if (props.includes('band-hands') && pose.hand && !props.includes('door')) {
+    const footX = pose.heel && pose.toe ? (pose.heel[0] + pose.toe[0]) / 2 : (pose.toe ? pose.toe[0] : pose.hand[0]);
+    const footY = 206;
     return (
       <g>
-        <path d={`M 32 48 Q 80 40 ${pose.lHand[0]} ${pose.lHand[1]}`} fill="none" stroke="#DB2777" strokeWidth="3.2" />
-        <path d={`M 32 48 Q 80 44 ${pose.rHand[0]} ${pose.rHand[1]}`} fill="none" stroke="#DB2777" strokeWidth="3.2" />
+        <ellipse cx={footX} cy={footY} rx="15" ry="4.5" fill="none" stroke="#DB2777" strokeWidth="3.2" />
+        <path d={`M ${footX - 8} ${footY} C ${footX - 18} ${(pose.hand[1] + footY) / 2} ${pose.hand[0] - 8} ${pose.hand[1] + 18} ${pose.hand[0]} ${pose.hand[1]}`} fill="none" stroke="#DB2777" strokeWidth="3.4" />
       </g>
     );
   }
-  if (props.includes('band-front') && pose.lHand && pose.rHand) {
-    return <path d={`M ${pose.lHand[0]} ${pose.lHand[1]} L ${pose.rHand[0]} ${pose.rHand[1]}`} fill="none" stroke="#DB2777" strokeWidth="3.4" />;
+  if ((props.includes('band-hands') || props.includes('band-pallof')) && pose.hand) {
+    const anchorY = props.includes('band-pallof') ? 96 : 96;
+    return <path d={`M 30 ${anchorY} Q ${(30 + pose.hand[0]) / 2} ${anchorY - 6} ${pose.hand[0]} ${pose.hand[1]}`} fill="none" stroke="#DB2777" strokeWidth="3.4" />;
   }
-  if (props.includes('band-knee') && pose.lKnee && pose.rKnee) {
-    return <path d={`M ${pose.lKnee[0]} ${pose.lKnee[1]} Q 150 ${pose.lKnee[1] + 8} ${pose.rKnee[0]} ${pose.rKnee[1]}`} fill="none" stroke="#DB2777" strokeWidth="3.4" />;
+  if (props.includes('band-high') && pose.lHand && pose.rHand) {
+    return (
+      <g>
+        <path d={`M 30 40 Q 80 34 ${pose.lHand[0]} ${pose.lHand[1]}`} fill="none" stroke="#DB2777" strokeWidth="3.2" />
+        <path d={`M 30 40 Q 90 38 ${pose.rHand[0]} ${pose.rHand[1]}`} fill="none" stroke="#DB2777" strokeWidth="3.2" />
+      </g>
+    );
+  }
+  if (props.includes('band-knees') && pose.lKnee && pose.rKnee) {
+    return <path d={`M ${pose.lKnee[0]} ${pose.lKnee[1]} Q 160 ${pose.lKnee[1] + 8} ${pose.rKnee[0]} ${pose.rKnee[1]}`} fill="none" stroke="#DB2777" strokeWidth="3.4" />;
+  }
+  if (props.includes('band-knees') && pose.knee) {
+    return <path d={`M 30 150 Q 90 158 ${pose.knee[0]} ${pose.knee[1]}`} fill="none" stroke="#DB2777" strokeWidth="3.4" />;
+  }
+  if (props.includes('band-ankle') && pose.ankle) {
+    return <path d={`M 30 186 L ${pose.ankle[0]} ${pose.ankle[1]}`} fill="none" stroke="#DB2777" strokeWidth="3.6" strokeLinecap="round" />;
+  }
+  if (props.includes('band-back') && pose.chest) {
+    return <path d={`M ${pose.chest[0] - 16} ${pose.chest[1]} Q ${pose.hip[0]} ${pose.hip[1] + 8} ${pose.chest[0] + 10} ${pose.chest[1] + 6}`} fill="none" stroke="#DB2777" strokeWidth="3.2" />;
   }
   return null;
 }
 
-export function FigureStage({ poseKey, phase = 'loop', label }) {
+export function FigureStage({ poseKey, exerciseId, phase = 'loop', label }) {
+  const licensed = getLicensedVisual(exerciseId);
   const family = getPoseFamily(poseKey);
-  const [tick, setTick] = React.useState(phase === 'end' ? 1 : 0);
-  const frame = useRef(0);
+  const [tick, setTick] = useState(phase === 'end' ? 1 : 0);
 
   useEffect(() => {
-    if (phase !== 'loop') {
+    if (licensed || phase !== 'loop') {
       setTick(phase === 'end' ? 1 : 0);
       return undefined;
     }
     let raf;
     const start = performance.now();
     const loop = (now) => {
-      const t = ((now - start) / 1600) % 2;
-      const wave = t < 1 ? t : 2 - t;
-      const eased = wave < 0.5 ? 2 * wave * wave : 1 - ((-2 * wave + 2) ** 2) / 2;
-      setTick(eased);
+      const wave = ((now - start) / 1600) % 2;
+      const t = wave < 1 ? wave : 2 - wave;
+      setTick(t < 0.5 ? 2 * t * t : 1 - ((-2 * t + 2) ** 2) / 2);
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
-    frame.current = raf;
     return () => cancelAnimationFrame(raf);
-  }, [phase, poseKey]);
+  }, [phase, poseKey, licensed]);
+
+  if (licensed) {
+    const src = phase === 'start' || (phase === 'loop' && tick < 0.5) ? licensed.start : licensed.end;
+    return (
+      <div className="licensed-figure">
+        <img src={src} alt={label || 'Exercise form'} />
+        <span>{licensed.credit}</span>
+      </div>
+    );
+  }
 
   const pose = mixPose(family.start, family.end, tick);
-  const view = family.view;
+  const props = getExerciseProps(exerciseId, family.props || []);
+  const view = pose.view || family.start.view;
 
   return (
-    <svg className="figure-stage" viewBox="0 0 300 220" role="img" aria-label={label || 'Exercise form figure'}>
-      <rect x="0" y="0" width="300" height="220" rx="18" fill="#F7F1E8" />
-      <Props props={family.props || []} />
-      <BandLine props={family.props || []} pose={pose} />
-      {(view === 'side' || view === 'floor' || view === 'dead') && <SideFigure pose={pose} props={family.props || []} />}
-      {(view === 'front' || view === 'pallof') && pose.lShoulder && <FrontFigure pose={pose} />}
-      {(family.props || []).includes('band-front') && pose.lHand && pose.rHand && (
-        <path d={`M ${pose.lHand[0]} ${pose.lHand[1]} L ${pose.rHand[0]} ${pose.rHand[1]}`} fill="none" stroke="#DB2777" strokeWidth="3.6" strokeLinecap="round" />
+    <svg className="figure-stage" viewBox="0 0 320 220" role="img" aria-label={label || 'Exercise form figure'}>
+      <rect width="320" height="220" rx="18" fill="#F7F1E8" />
+      <Props props={props} />
+      {view === 'front' && <FrontBody pose={pose} />}
+      {view === 'front' && <FrontWeights props={props} pose={pose} />}
+      {(view === 'side' || !view) && <SideBody pose={pose} props={props} />}
+      {view === 'quad' && (
+        <g>
+          <Limb a={pose.fHip || pose.hip} b={pose.fKnee || [pose.knee[0] + 8, pose.knee[1]]} w={12} fill={LEG_D} />
+          <Limb a={pose.fKnee || [pose.knee[0] + 8, pose.knee[1]]} b={pose.fAnkle || pose.ankle || [pose.knee[0] + 16, 186]} w={9} fill={LEG_D} />
+          <Limb a={pose.hip} b={pose.extKnee || pose.knee} w={14} fill={LEG} />
+          <Limb a={pose.extKnee || pose.knee} b={pose.extAnkle || pose.ankle || [pose.knee[0] + 10, 188]} w={10} fill={LEG} />
+          <Limb a={pose.chest} b={pose.hip} w={22} fill={TOP} />
+          <Limb a={pose.fShoulder || pose.chest} b={pose.fElbow || [pose.hand[0] + 8, (pose.hand[1] + pose.chest[1]) / 2]} w={8} fill={TOP_D} />
+          <Limb a={pose.fElbow || [pose.hand[0] + 8, (pose.hand[1] + pose.chest[1]) / 2]} b={pose.fHand || [pose.hand[0] + 6, pose.hand[1]]} w={7} fill={SKIN_D} />
+          <Limb a={pose.shoulder || pose.chest} b={pose.elbow || [(pose.hand[0] + pose.chest[0]) / 2, (pose.hand[1] + pose.chest[1]) / 2]} w={9} fill={TOP} />
+          <Limb a={pose.elbow || [(pose.hand[0] + pose.chest[0]) / 2, (pose.hand[1] + pose.chest[1]) / 2]} b={pose.hand} w={8} fill={SKIN} />
+          <Limb a={pose.chest} b={pose.neck} w={12} fill={TOP} />
+          <Limb a={pose.neck} b={pose.head} w={8} fill={SKIN} />
+          <Head c={pose.head} facing={-1} />
+        </g>
       )}
-      {view === 'quad' && <QuadFigure pose={pose} />}
-      {view === 'push' && <PushFigure pose={pose} />}
+      {view === 'push' && (
+        <g>
+          <Limb a={pose.fHip || pose.hip} b={pose.fKnee || pose.knee} w={11} fill={LEG_D} />
+          <Limb a={pose.fKnee || pose.knee} b={pose.fAnkle || pose.ankle} w={9} fill={LEG_D} />
+          <Limb a={pose.hip} b={pose.knee} w={13} fill={LEG} />
+          <Limb a={pose.knee} b={pose.ankle} w={10} fill={LEG} />
+          <Limb a={pose.chest} b={pose.hip} w={22} fill={TOP} />
+          <Limb a={pose.chest} b={pose.elbow || [(pose.hand[0] + 8), (pose.hand[1] + pose.chest[1]) / 2]} w={9} fill={TOP} />
+          <Limb a={pose.elbow || [(pose.hand[0] + 8), (pose.hand[1] + pose.chest[1]) / 2]} b={pose.hand} w={8} fill={SKIN} />
+          <Limb a={pose.chest} b={pose.neck} w={12} fill={TOP} />
+          <Limb a={pose.neck} b={pose.head} w={8} fill={SKIN} />
+          <Head c={pose.head} facing={-1} />
+        </g>
+      )}
       {view === 'sideplank' && (
         <g>
-          <Capsule a={pose.hand} b={pose.hip} w={12} fill={TOP} />
-          <Capsule a={pose.hip} b={pose.knee} w={13} fill={LEG} />
-          <HeadSide c={pose.head} facing={-1} />
+          <Limb a={pose.chest} b={pose.hip} w={22} fill={TOP} />
+          <Limb a={pose.hip} b={pose.knee} w={14} fill={LEG} />
+          <Limb a={pose.knee} b={pose.ankle} w={10} fill={LEG} />
+          <Limb a={pose.chest} b={pose.elbow} w={9} fill={TOP} />
+          <Limb a={pose.elbow} b={pose.hand} w={8} fill={SKIN} />
+          <Limb a={pose.chest} b={pose.neck} w={12} fill={TOP} />
+          <Limb a={pose.neck} b={pose.head} w={8} fill={SKIN} />
+          <Head c={pose.head} facing={-1} />
         </g>
       )}
       {view === 'child' && (
         <g>
-          <Capsule a={pose.hip} b={pose.knee} w={14} fill={LEG} />
-          <Capsule a={pose.hip} b={pose.head} w={20} fill={TOP} />
-          <Capsule a={pose.head} b={pose.hand} w={8} fill={SKIN} />
-          <HeadSide c={pose.head} facing={-1} />
+          <Limb a={pose.hip} b={pose.knee} w={14} fill={LEG} />
+          <Limb a={pose.knee} b={pose.ankle} w={10} fill={LEG} />
+          <Limb a={pose.chest} b={pose.hip} w={22} fill={TOP} />
+          <Limb a={pose.shoulder || pose.chest} b={pose.elbow || pose.hand} w={9} fill={TOP} />
+          <Limb a={pose.elbow || pose.chest} b={pose.hand} w={8} fill={SKIN} />
+          <Limb a={pose.chest} b={pose.neck} w={12} fill={TOP} />
+          <Limb a={pose.neck} b={pose.head} w={8} fill={SKIN} />
+          <Head c={pose.head} facing={-1} />
         </g>
       )}
+      <Bands props={props} pose={pose} />
     </svg>
   );
 }
 
-export default function Figure({ poseKey, animate = true, label }) {
-  return <FigureStage poseKey={poseKey} phase={animate ? 'loop' : 'start'} label={label} />;
+export default function Figure({ poseKey, exerciseId, animate = true, label }) {
+  return <FigureStage poseKey={poseKey} exerciseId={exerciseId} phase={animate ? 'loop' : 'start'} label={label} />;
 }

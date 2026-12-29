@@ -1,5 +1,5 @@
 import { toDateKey } from './dates.js';
-import { buildDayPlan } from './nutrition.js';
+import { buildScaledDayPlan } from './nutrition.js';
 import {
   STORAGE_KEYS,
   defaultProfile,
@@ -61,7 +61,7 @@ export function updateMealPlan(patch) {
 }
 
 export function todayPlanMeals() {
-  return buildDayPlan({ swaps: getMealPlan() });
+  return buildScaledDayPlan({ swaps: getMealPlan(), profile: getProfile() });
 }
 
 export function getReadiness(date = new Date()) {
@@ -106,9 +106,19 @@ export function getFoodLog() {
 
 export function logFood(entry) {
   const log = getFoodLog();
+  const already = log.some((item) => item.date === entry.date && item.mealId && item.mealId === entry.mealId);
+  if (already) {
+    return log;
+  }
   log.push(entry);
   saveFoodLog(log);
   return log;
+}
+
+export function unlogMeal(date, mealId) {
+  const next = getFoodLog().filter((item) => !(item.date === date && item.mealId === mealId));
+  saveFoodLog(next);
+  return next;
 }
 
 export function foodForDate(date = new Date()) {

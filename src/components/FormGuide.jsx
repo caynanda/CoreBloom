@@ -39,17 +39,17 @@ export default function FormGuide() {
       <div className="pose-pair">
         <article className="card">
           <div className="kicker">Start</div>
-          <FigureStage poseKey={exercise.pose} phase="start" label={`${exercise.name} start`} />
+          <FigureStage poseKey={exercise.pose} exerciseId={exercise.id} phase="start" label={`${exercise.name} start`} />
         </article>
         <article className="card">
           <div className="kicker">End</div>
-          <FigureStage poseKey={exercise.pose} phase="end" label={`${exercise.name} end`} />
+          <FigureStage poseKey={exercise.pose} exerciseId={exercise.id} phase="end" label={`${exercise.name} end`} />
         </article>
       </div>
 
       <article className="card">
         <div className="kicker">Looping motion</div>
-        <FigureStage poseKey={exercise.pose} phase="loop" label={`${exercise.name} motion`} />
+        <FigureStage poseKey={exercise.pose} exerciseId={exercise.id} phase="loop" label={`${exercise.name} motion`} />
       </article>
 
       <article className="card">

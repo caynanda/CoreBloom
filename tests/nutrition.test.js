@@ -122,6 +122,28 @@ describe('nutrition', () => {
     expect(groceryQuantity(single, 'rolled oats', 'cup')).toBe(0.75);
   });
 
+  it('scales the daily template toward calorie and protein targets', async () => {
+    const { buildScaledDayPlan } = await import('../src/lib/nutrition.js');
+    const plan = buildScaledDayPlan({ profile: sampleProfile });
+    const targets = calcTargets(sampleProfile);
+    expect(Math.abs(plan.totals.calories - targets.calories)).toBeLessThanOrEqual(15);
+    expect(Math.abs(plan.totals.protein - targets.protein)).toBeLessThanOrEqual(8);
+    expect(plan.meals.dinner.ingredients.find((item) => item.name === 'chicken breast').quantity).toBeLessThanOrEqual(1);
+    const topMeal = Math.max(...Object.values(plan.meals).map((meal) => meal.macros.calories));
+    expect(topMeal / plan.totals.calories).toBeLessThanOrEqual(0.45);
+    const breakfast = plan.meals.breakfast;
+    const base = getMealById(breakfast.id);
+    const ratios = breakfast.ingredients.map((ingredient, index) => (
+      ingredient.quantity / base.ingredients[index].quantity
+    ));
+    const actual = ratios.reduce((sum, value) => sum + value, 0) / ratios.length;
+    expect(breakfast.macros.protein).toBeCloseTo(base.macros.protein * actual, 1);
+    expect(breakfast.scale).toBeGreaterThan(0);
+    plan.meals.breakfast.ingredients.forEach((ingredient) => {
+      expect(ingredient.quantity).toBeGreaterThan(0);
+    });
+  });
+
   it('uses generic default profile placeholders', () => {
     const profile = defaultProfile();
     expect(profile.age).toBe(35);

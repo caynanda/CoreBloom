@@ -1,11 +1,17 @@
 import React from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { getMealById } from '../data/meals.js';
+import { todayPlanMeals } from '../lib/appState.js';
 import { formatPortion } from '../lib/portions.js';
+import { formatMacro } from '../lib/nutrition.js';
+import MealArt from './MealArt.jsx';
 
 export default function Recipe() {
   const { mealId } = useParams();
-  const meal = getMealById(mealId);
+  const base = getMealById(mealId);
+  const plan = todayPlanMeals();
+  const planned = Object.values(plan.meals).find((meal) => meal.id === mealId);
+  const meal = planned || base;
 
   if (!meal) {
     return (
@@ -22,14 +28,11 @@ export default function Recipe() {
       <div className="kicker">{meal.slot}</div>
       <h1>{meal.name}</h1>
       <article className="card">
-        <svg viewBox="0 0 300 140" className="figure-stage" role="img" aria-label={`${meal.name} plate`}>
-          <rect width="300" height="140" rx="18" fill="#F7F1E8" />
-          <ellipse cx="150" cy="78" rx="88" ry="36" fill="#fffdf9" stroke="#eadfce" />
-          <ellipse cx="118" cy="74" rx="28" ry="16" fill="#d4eadf" />
-          <ellipse cx="168" cy="70" rx="24" ry="14" fill="#f0c9a0" />
-          <ellipse cx="150" cy="90" rx="34" ry="12" fill="#fadadd" />
-        </svg>
-        <p>{meal.macros.calories} kcal · protein {meal.macros.protein} g · carbs {meal.macros.carbs} g · fat {meal.macros.fat} g</p>
+        <MealArt meal={meal} />
+        <p className="macro-line">{meal.macros.calories} kcal</p>
+        <p className="muted macro-line">Protein {formatMacro(meal.macros.protein)} g</p>
+        <p className="muted macro-line">Carbohydrates {formatMacro(meal.macros.carbs)} g</p>
+        <p className="muted macro-line">Fat {formatMacro(meal.macros.fat)} g</p>
       </article>
       <article className="card">
         <h2>Portions for one adult</h2>

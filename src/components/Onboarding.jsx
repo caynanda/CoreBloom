@@ -34,7 +34,7 @@ export default function Onboarding() {
 
   return (
     <div className="app-shell">
-      <div className="page no-tabs">
+      <div className="page no-tabs onboard-page">
         <div className="brand" style={{ marginBottom: 16 }}>
           <BrandMark />
           Core<span>Bloom</span>
@@ -70,6 +70,15 @@ export default function Onboarding() {
             <div className="field">
               <label htmlFor="weight">Weight (kg)</label>
               <input id="weight" className="input" type="number" value={profile.weightKg} onChange={(e) => setField('weightKg', Number(e.target.value))} />
+            </div>
+            <div className="field">
+              <label htmlFor="activity">Daily activity outside workouts</label>
+              <select id="activity" className="select" value={profile.activity} onChange={(e) => setField('activity', e.target.value)}>
+                <option value="sedentary">Mostly seated</option>
+                <option value="light">Lightly active</option>
+                <option value="moderate">On your feet a fair amount</option>
+                <option value="active">Very active</option>
+              </select>
             </div>
             <div className="field">
               <label htmlFor="sex">Sex used for the calorie formula</label>

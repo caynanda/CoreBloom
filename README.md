@@ -30,4 +30,4 @@ CoreBloom offers general fitness and nutrition guidance. Follow your doctor, esp
 
 ## Design notes
 
-The current interface uses the Bloom direction: warm CoreBloom color, bottom tabs, and large tap targets. Form guides use original illustrated figures with start and end poses.
+The current interface uses the Bloom direction: warm CoreBloom color, bottom tabs, and large tap targets. Form guides use original illustrated figures, plus Everkinetic glute bridge drawings licensed under CC BY-SA 4.0. See CREDITS.md.

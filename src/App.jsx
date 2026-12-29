@@ -11,6 +11,7 @@ import Recipe from './components/Recipe.jsx';
 import Progress from './components/Progress.jsx';
 import Profile from './components/Profile.jsx';
 import CoreCheck from './components/CoreCheck.jsx';
+import ContactSheet from './components/ContactSheet.jsx';
 import { isOnboarded } from './lib/appState.js';
 
 export default function App() {
@@ -20,9 +21,9 @@ export default function App() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [location.pathname]);
-  const hideTabs = !onboarded || location.pathname.startsWith('/session') || location.pathname.startsWith('/onboarding');
+  const hideTabs = !onboarded || location.pathname.startsWith('/session') || location.pathname.startsWith('/onboarding') || location.pathname.startsWith('/contact');
 
-  if (!onboarded && location.pathname !== '/onboarding') {
+  if (!onboarded && location.pathname !== '/onboarding' && location.pathname !== '/contact') {
     return <Navigate to="/onboarding" replace />;
   }
 
@@ -44,6 +45,7 @@ export default function App() {
         <Route path="/progress" element={<Progress />} />
         <Route path="/you" element={<Profile />} />
         <Route path="/core-check" element={<CoreCheck />} />
+        <Route path="/contact" element={<ContactSheet />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       {!hideTabs && <TabBar />}

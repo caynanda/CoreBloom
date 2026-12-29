@@ -61,6 +61,8 @@ describe('workout generator', () => {
       expect(estimateMinutes(session)).toBeGreaterThanOrEqual(40);
       expect(session.warmup.length).toBeGreaterThan(0);
       expect(session.main.length).toBeGreaterThan(0);
+      expect(session.main.length).toBeLessThanOrEqual(6);
+      expect(session.warmup.length + session.main.length + session.cooldown.length).toBeLessThanOrEqual(12);
       expect(session.cooldown.length).toBeGreaterThan(0);
       expect(session.blocks).toHaveLength(2);
       expect(session.id).toBeTruthy();
@@ -147,6 +149,36 @@ describe('workout generator', () => {
     expect(text).toContain('stand slowly');
     expect(text).toContain('hydrate');
     expect(text).toContain('exhale');
+  });
+
+  it('prefers loaded compound work on hard days when weights are available', () => {
+    const session = generateWorkout({
+      date: '2026-12-29',
+      profile: { ...sampleProfile, programStartDate: '2026-12-29' },
+      readiness: { energy: 3 },
+      history: [],
+    });
+    const names = session.main.map((item) => item.name).join(' ');
+    expect(names).toMatch(/Hip Thrust|Romanian Deadlift|Barbell/);
+    expect(session.estimatedMinutes).toBeGreaterThanOrEqual(40);
+    expect(session.estimatedMinutes).toBeLessThanOrEqual(58);
+    session.main.forEach((item) => {
+      expect(item.sets).toBeLessThanOrEqual(4);
+    });
+  });
+
+  it('eases a hard day when knee discomfort is elevated', () => {
+    const session = generateWorkout({
+      date: '2026-12-29',
+      profile: { ...sampleProfile, programStartDate: '2026-12-29' },
+      readiness: { energy: 3, kneePain: 5 },
+      history: [],
+    });
+    expect(session.intensity).toBe('moderate');
+    expect(session.cues.join(' ')).toMatch(/knee discomfort is elevated/i);
+    session.main.forEach((item) => {
+      expect(item.sets).toBe(3);
+    });
   });
 
   it('lowers intensity when readiness is low', () => {

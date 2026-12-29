@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { WEEK_SPLIT, generateWorkout } from '../lib/workoutGenerator.js';
-import { calcTargets } from '../lib/nutrition.js';
-import { splitIndexForDate, toDateKey } from '../lib/dates.js';
+import { calcTargets, formatMacro } from '../lib/nutrition.js';
+import { consecutiveDateKeys, parseDateKey, splitIndexForDate, toDateKey } from '../lib/dates.js';
 import {
   foodForDate,
   getActiveSession,
@@ -14,6 +14,7 @@ import {
   todayPlanMeals,
 } from '../lib/appState.js';
 import { Disclaimer } from './Layout.jsx';
+import CalorieRing from './CalorieRing.jsx';
 
 export default function Home() {
   const profile = getProfile();
@@ -21,6 +22,7 @@ export default function Home() {
   const [readiness, setReadiness] = useState(getReadiness());
   const history = getHistory();
   const session = getActiveSession();
+  const doneToday = history.some((item) => item.date === today);
   const plan = todayPlanMeals();
   const targets = calcTargets(profile);
   const eaten = foodForDate().reduce((sum, item) => sum + (item.calories || 0), 0);
@@ -34,7 +36,6 @@ export default function Home() {
   const hour = new Date().getHours();
   const hello = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   const name = profile.name ? `, ${profile.name}` : '';
-  const splitIndex = splitIndexForDate(today, profile.programStartDate);
 
   const updateReady = (patch) => {
     const next = { ...readiness, ...patch };
@@ -46,13 +47,27 @@ export default function Home() {
     <div className="page">
       <div className="hello">
         <h1>{hello}{name}.</h1>
-        <p className="muted">Today is {workout.title.toLowerCase()}. Strength first, then a simple plate.</p>
+        <p className="muted">Today is {workout.title.toLowerCase()}. A few high-value lifts, then a simple plate.</p>
+      </div>
+
+      <div className="week-strip" aria-label="This week's rotation">
+        {consecutiveDateKeys(today, 7).map((date) => {
+          const index = splitIndexForDate(date, profile.programStartDate);
+          const day = WEEK_SPLIT[index];
+          const label = parseDateKey(date).toLocaleDateString('en-US', { weekday: 'short' });
+          return (
+            <div key={date} className={`week-day ${day.intensity} ${date === today ? 'today' : ''}`}>
+              {label}
+              <div>{day.intensity === 'hard' ? 'Lift' : day.intensity === 'easy' ? 'Easy' : 'Mix'}</div>
+            </div>
+          );
+        })}
       </div>
 
       <div className="stat-row">
         <div className="stat"><b>{streakFromHistory(history)}</b><span>day streak</span></div>
         <div className="stat"><b>{Math.round(workout.estimatedMinutes)}</b><span>min session</span></div>
-        <div className="stat"><b>{Math.max(0, targets.calories - eaten)}</b><span>kcal left</span></div>
+        <div className="stat"><b>{workout.main.length}</b><span>main moves</span></div>
       </div>
 
       <article className="card">
@@ -66,14 +81,30 @@ export default function Home() {
         </div>
         {session ? (
           <Link className="btn btn-primary" to="/session" style={{ marginTop: 12 }}>Resume session</Link>
+        ) : doneToday ? (
+          <div style={{ marginTop: 12 }}>
+            <p className="muted">Today's session is saved on this device.</p>
+            <Link className="btn btn-primary" to="/progress">See today's log</Link>
+            <Link className="btn btn-ghost" to="/train" style={{ marginTop: 8, width: '100%' }}>Train again</Link>
+          </div>
         ) : (
           <Link className="btn btn-primary" to="/train" style={{ marginTop: 12 }}>Start workout</Link>
         )}
       </article>
 
       <article className="card">
-        <div className="kicker">Today's food</div>
-        <h2>Repeatable family plates</h2>
+        <div className="food-summary">
+          <div>
+            <div className="kicker">Today's food</div>
+            <h2>Scaled to your targets</h2>
+            <p className="muted">{plan.totals.calories} kcal planned</p>
+            <p className="muted">{formatMacro(plan.totals.protein)} g protein</p>
+          </div>
+          <CalorieRing left={Math.max(0, targets.calories - eaten)} total={targets.calories} eaten={eaten} />
+        </div>
+      </article>
+
+      <article className="card">
         {['breakfast', 'lunch', 'snack', 'dinner'].map((slot) => (
           <div key={slot} className="toggle">
             <span><b>{plan.meals[slot].name}</b><br /><span className="muted">{slot}</span></span>
@@ -82,15 +113,6 @@ export default function Home() {
         ))}
         <Link className="btn btn-mint" to="/food" style={{ marginTop: 12 }}>Open today's meals</Link>
       </article>
-
-      <div className="week-strip" aria-label="This week's rotation">
-        {WEEK_SPLIT.map((day, index) => (
-          <div key={day.id} className={`week-day ${day.intensity} ${index === splitIndex ? 'today' : ''}`}>
-            {['D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7'][index]}
-            <div>{day.intensity === 'hard' ? 'Lift' : day.intensity === 'easy' ? 'Easy' : 'Mix'}</div>
-          </div>
-        ))}
-      </div>
 
       <article className="card">
         <div className="kicker">Readiness</div>
