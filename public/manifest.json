@@ -1,9 +1,9 @@
 {
   "name": "CoreBloom",
   "short_name": "CoreBloom",
-  "description": "Postpartum strength training app",
+  "description": "Home workouts and simple family meals",
   "theme_color": "#DB2777",
-  "background_color": "#F5F1EA",
+  "background_color": "#F6F0E7",
   "display": "standalone",
   "orientation": "portrait",
   "scope": "/",
@@ -17,13 +17,7 @@
     {
       "src": "/pwa-icon-512.png",
       "sizes": "512x512",
-      "type": "image/jpeg"
-    },
-    {
-      "src": "/pwa-icon-512.png",
-      "sizes": "512x512",
-      "type": "image/jpeg",
-      "purpose": "any maskable"
+      "type": "image/png"
     }
   ]
-} 
+}

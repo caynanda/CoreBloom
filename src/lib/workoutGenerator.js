@@ -1,0 +1,658 @@
+/**
+ * Deterministic workout generator for CoreBloom daily sessions.
+ */
+
+import {
+  EXERCISES,
+  getExerciseById,
+  isExerciseAllowed,
+} from '../data/exercises.js';
+import {
+  splitIndexForDate,
+  toDateKey,
+  weeksSince,
+} from './dates.js';
+
+export const WEEK_SPLIT = [
+  {
+    day: 0,
+    id: 'lower-hinge',
+    title: 'Lower Body Strength',
+    intensity: 'hard',
+    focus: ['glutes', 'hamstrings', 'hips', 'calves'],
+    kind: 'strength',
+  },
+  {
+    day: 1,
+    id: 'upper-core',
+    title: 'Upper Body and Core',
+    intensity: 'hard',
+    focus: ['back', 'chest', 'shoulders', 'core'],
+    kind: 'strength',
+  },
+  {
+    day: 2,
+    id: 'conditioning-mobility',
+    title: 'Conditioning and Mobility',
+    intensity: 'easy',
+    focus: ['full-body', 'hips', 'core'],
+    kind: 'conditioning',
+  },
+  {
+    day: 3,
+    id: 'full-body',
+    title: 'Full Body Strength',
+    intensity: 'hard',
+    focus: ['glutes', 'back', 'chest', 'core'],
+    kind: 'strength',
+  },
+  {
+    day: 4,
+    id: 'lower-quad-glute',
+    title: 'Knee-Friendly Lower Strength',
+    intensity: 'moderate',
+    focus: ['quads', 'glutes', 'calves'],
+    kind: 'strength',
+  },
+  {
+    day: 5,
+    id: 'upper-circuit',
+    title: 'Upper Body Circuit',
+    intensity: 'moderate',
+    focus: ['back', 'shoulders', 'core'],
+    kind: 'conditioning',
+  },
+  {
+    day: 6,
+    id: 'recovery-strength',
+    title: 'Recovery Strength and Mobility',
+    intensity: 'easy',
+    focus: ['hips', 'core', 'full-body'],
+    kind: 'recovery',
+  },
+];
+
+const WARMUP_POOL = [
+  'diaphragmatic-breathing',
+  'cat-cow',
+  'hip-circles',
+  'ankle-rocks',
+  'arm-circles',
+  'marching-in-place',
+  'glute-bridge-warmup',
+  'band-pull-apart',
+  'thoracic-opener',
+];
+
+const COOLDOWN_POOL = [
+  'breathing-cooldown',
+  'childs-pose',
+  'figure-four-stretch',
+  'hamstring-stretch',
+  'chest-opener',
+  'standing-hip-flexor-stretch',
+  'foam-roll-glutes',
+  'foam-roll-upper-back',
+];
+
+const SPLIT_MAIN = {
+  'lower-hinge': {
+    block1: [
+      ['hip-thrust', 'glute-bridge'],
+      ['dumbbell-rdl', 'barbell-rdl', 'band-good-morning', 'kettlebell-deadlift'],
+      ['chair-squat', 'box-squat', 'goblet-squat-comfortable'],
+      ['single-leg-glute-bridge', 'glute-bridge'],
+    ],
+    block2: [
+      ['low-step-up', 'chair-squat'],
+      ['band-hamstring-curl', 'dumbbell-rdl'],
+      ['calf-raise', 'seated-calf-raise'],
+      ['clamshell', 'side-lying-abduction', 'monster-walk'],
+      ['dead-bug', 'bird-dog'],
+    ],
+  },
+  'upper-core': {
+    block1: [
+      ['dumbbell-row', 'barbell-row', 'band-row'],
+      ['floor-press', 'band-chest-press', 'incline-push-up'],
+      ['overhead-press', 'band-overhead-press'],
+      ['band-pulldown', 'band-row', 'dumbbell-row'],
+    ],
+    block2: [
+      ['face-pull', 'band-pull-apart'],
+      ['pallof-press', 'dead-bug'],
+      ['bird-dog', 'dead-bug'],
+      ['bicep-curl', 'band-curl'],
+      ['tricep-extension', 'floor-press'],
+      ['farmer-carry', 'suitcase-carry'],
+    ],
+  },
+  'conditioning-mobility': {
+    block1: [
+      ['step-jacks', 'marching-in-place'],
+      ['band-punches', 'shadow-box'],
+      ['chair-squat', 'wall-sit'],
+      ['band-row', 'dumbbell-row'],
+      ['glute-bridge', 'hip-thrust'],
+    ],
+    block2: [
+      ['marching-in-place', 'step-jacks'],
+      ['band-high-pull', 'band-row'],
+      ['monster-walk', 'clamshell'],
+      ['dead-bug', 'bird-dog'],
+      ['farmer-carry', 'suitcase-carry', 'marching-in-place'],
+    ],
+  },
+  'full-body': {
+    block1: [
+      ['dumbbell-rdl', 'barbell-rdl', 'band-good-morning'],
+      ['floor-press', 'band-chest-press', 'incline-push-up'],
+      ['chair-squat', 'box-squat', 'goblet-squat-comfortable'],
+      ['dumbbell-row', 'band-row', 'barbell-row'],
+    ],
+    block2: [
+      ['hip-thrust', 'glute-bridge'],
+      ['overhead-press', 'band-overhead-press'],
+      ['low-step-up', 'chair-squat'],
+      ['pallof-press', 'dead-bug'],
+      ['calf-raise', 'seated-calf-raise'],
+    ],
+  },
+  'lower-quad-glute': {
+    block1: [
+      ['chair-squat', 'slow-lowering-squat', 'box-squat'],
+      ['wall-sit', 'spanish-squat'],
+      ['band-tke', 'wall-sit'],
+      ['low-step-up', 'chair-squat'],
+    ],
+    block2: [
+      ['spanish-squat', 'wall-sit'],
+      ['glute-bridge', 'hip-thrust'],
+      ['slow-lowering-squat', 'chair-squat'],
+      ['calf-raise', 'seated-calf-raise'],
+      ['clamshell', 'monster-walk'],
+    ],
+  },
+  'upper-circuit': {
+    block1: [
+      ['band-row', 'dumbbell-row'],
+      ['band-chest-press', 'incline-push-up', 'floor-press'],
+      ['band-overhead-press', 'overhead-press'],
+      ['face-pull', 'band-pull-apart'],
+    ],
+    block2: [
+      ['band-punches', 'shadow-box'],
+      ['band-high-pull', 'band-row'],
+      ['pallof-press', 'dead-bug'],
+      ['band-curl', 'bicep-curl'],
+      ['tricep-extension', 'incline-push-up'],
+      ['farmer-carry', 'suitcase-carry', 'marching-in-place'],
+    ],
+  },
+  'recovery-strength': {
+    block1: [
+      ['glute-bridge', 'glute-bridge-warmup'],
+      ['chair-squat', 'wall-sit'],
+      ['band-row', 'band-pull-apart'],
+      ['dead-bug', 'dead-bug-breathing'],
+      ['bird-dog', 'dead-bug'],
+    ],
+    block2: [
+      ['clamshell', 'side-lying-abduction'],
+      ['calf-raise', 'ankle-rocks'],
+      ['pallof-press', 'brace-hold'],
+      ['marching-in-place', 'step-jacks'],
+      ['knee-plank', 'dead-bug'],
+    ],
+  },
+};
+
+function hashString(value) {
+  const str = String(value);
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i += 1) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function pickFrom(options, seed) {
+  if (!options.length) {
+    return null;
+  }
+  return options[hashString(seed) % options.length];
+}
+
+function normalizeReadiness(readiness) {
+  if (readiness == null) {
+    return 3;
+  }
+  if (typeof readiness === 'number') {
+    return Math.min(5, Math.max(1, Math.round(readiness)));
+  }
+  if (typeof readiness === 'object') {
+    const raw = readiness.energy ?? readiness.score ?? readiness.level ?? 3;
+    return Math.min(5, Math.max(1, Math.round(Number(raw) || 3)));
+  }
+  return 3;
+}
+
+function resolveIntensity(split, energy, pelvicEase) {
+  let intensity = split.intensity;
+  if (energy <= 2) {
+    intensity = intensity === 'hard' ? 'moderate' : 'easy';
+  } else if (energy >= 5 && intensity === 'easy') {
+    intensity = 'moderate';
+  }
+  if (pelvicEase && intensity === 'hard') {
+    intensity = 'moderate';
+  }
+  return intensity;
+}
+
+function effortFor(intensity, energy) {
+  if (energy <= 2 || intensity === 'easy') {
+    return 'RPE 5 to 6, stop with 4 reps in reserve';
+  }
+  if (intensity === 'moderate') {
+    return 'RPE 6 to 7, stop with 3 reps in reserve';
+  }
+  return 'RPE 7 to 8, stop short of grinding failure';
+}
+
+function recentExerciseIds(history) {
+  if (!Array.isArray(history) || history.length === 0) {
+    return new Set();
+  }
+  const last = history[history.length - 1];
+  const ids = new Set();
+  const collect = (list) => {
+    (list || []).forEach((item) => {
+      if (item && item.exerciseId) {
+        ids.add(item.exerciseId);
+      }
+    });
+  };
+  collect(last.warmup);
+  collect(last.main);
+  collect(last.cooldown);
+  return ids;
+}
+
+function allowedCandidates(ids, profile) {
+  return ids
+    .map((id) => getExerciseById(id))
+    .filter((item) => item && isExerciseAllowed(item, profile));
+}
+
+function chooseExercise(candidateIds, profile, seed, recentIds, usedIds) {
+  let allowed = allowedCandidates(candidateIds, profile);
+  if (!allowed.length) {
+    allowed = EXERCISES.filter((item) => isExerciseAllowed(item, profile) && item.compound);
+  }
+  if (!allowed.length) {
+    allowed = EXERCISES.filter((item) => isExerciseAllowed(item, profile));
+  }
+  const unusedToday = allowed.filter((item) => !usedIds.has(item.id));
+  const fresh = unusedToday.filter((item) => !recentIds.has(item.id));
+  const pool = fresh.length ? fresh : unusedToday.length ? unusedToday : allowed;
+  return pickFrom(pool, seed);
+}
+
+function sortedDumbbells(profile) {
+  const list = (((profile || {}).weights || {}).dumbbellLb || []).slice();
+  return list.map(Number).filter((n) => Number.isFinite(n)).sort((a, b) => a - b);
+}
+
+function suggestedLoad(exerciseRecord, profile, weekIndex, energy, intensity) {
+  const equipment = exerciseRecord.equipment || [];
+  if (equipment.includes('kettlebell')) {
+    return 'kettlebell';
+  }
+  if (equipment.includes('barbell')) {
+    const lb = ((profile.weights || {}).barbellLb) || 20;
+    return `${lb} lb barbell`;
+  }
+  if (equipment.includes('dumbbells')) {
+    const bells = sortedDumbbells(profile);
+    if (!bells.length) {
+      return 'dumbbells';
+    }
+    let idx = Math.min(bells.length - 1, Math.floor(weekIndex / 2));
+    if (energy <= 2 || intensity === 'easy') {
+      idx = Math.max(0, idx - 1);
+    }
+    if (profile.pelvicEase) {
+      idx = 0;
+    }
+    return `${bells[idx]} lb dumbbell`;
+  }
+  if (equipment.includes('bands')) {
+    if (weekIndex >= 4 && intensity === 'hard') {
+      return 'medium band';
+    }
+    return 'light band';
+  }
+  return 'bodyweight';
+}
+
+function prescriptionFor(exerciseRecord, split, intensity, energy, weekIndex, pelvicEase) {
+  const timed = exerciseRecord.tracking === 'seconds';
+  let sets = 3;
+  if (weekIndex >= 2 && intensity !== 'easy') {
+    sets += 1;
+  }
+  if (weekIndex >= 6 && intensity === 'hard') {
+    sets += 1;
+  }
+  if (energy <= 2) {
+    sets = Math.max(2, sets - 1);
+  }
+  if (pelvicEase) {
+    sets = Math.max(2, sets - 1);
+  }
+
+  let reps = 10;
+  let seconds = 40;
+  if (timed) {
+    seconds = intensity === 'easy' ? 35 : 40;
+    if (weekIndex >= 3) {
+      seconds += 5;
+    }
+    if (energy <= 2) {
+      seconds = Math.max(25, seconds - 5);
+    }
+  } else {
+    reps = intensity === 'hard' ? 8 : intensity === 'easy' ? 12 : 10;
+    if (weekIndex >= 1) {
+      reps += 1;
+    }
+    if (weekIndex >= 4) {
+      reps += 1;
+    }
+    if (energy <= 2) {
+      reps = Math.max(8, reps - 2);
+    }
+  }
+
+  let restSec = intensity === 'hard' ? 60 : intensity === 'moderate' ? 45 : 30;
+  if (energy <= 2) {
+    restSec += 15;
+  }
+
+  return { sets, reps: timed ? null : reps, seconds: timed ? seconds : null, restSec };
+}
+
+function toSessionExercise(exerciseRecord, prescription, load, effort, supersetGroup) {
+  const item = {
+    exerciseId: exerciseRecord.id,
+    name: exerciseRecord.name,
+    pose: exerciseRecord.pose,
+    sets: prescription.sets,
+    restSec: prescription.restSec,
+    suggestedLoad: load,
+    supersetGroup,
+    effort,
+    tracking: exerciseRecord.tracking,
+    cues: exerciseRecord.cues.slice(),
+  };
+  if (prescription.seconds != null) {
+    item.seconds = prescription.seconds;
+  } else {
+    item.reps = prescription.reps;
+  }
+  return item;
+}
+
+function workSeconds(item) {
+  if (item.seconds != null) {
+    return Number(item.seconds) || 0;
+  }
+  const reps = Number(item.reps) || 8;
+  const perRep = item.tracking === 'reps-each-side' ? 6 : 3;
+  return reps * perRep;
+}
+
+function itemMinutes(item) {
+  const sets = Number(item.sets) || 1;
+  const work = workSeconds(item);
+  const rest = Number(item.restSec) || 0;
+  const totalSec = sets * work + Math.max(0, sets - 1) * rest;
+  return totalSec / 60;
+}
+
+export function estimateMinutes(session) {
+  if (!session) {
+    return 0;
+  }
+  const warmup = session.warmup || [];
+  const main = session.main || [];
+  const cooldown = session.cooldown || [];
+  let minutes = 0;
+  warmup.forEach((item) => {
+    minutes += itemMinutes(item);
+  });
+  main.forEach((item) => {
+    minutes += itemMinutes(item);
+  });
+  cooldown.forEach((item) => {
+    minutes += itemMinutes(item);
+  });
+  const transitions = (warmup.length + main.length + cooldown.length) * 0.4;
+  const overhead = 3;
+  return Math.round((minutes + transitions + overhead) * 10) / 10;
+}
+
+function padSessionToForty(session) {
+  let guard = 0;
+  while (estimateMinutes(session) < 40 && guard < 24) {
+    const target = session.main[guard % session.main.length];
+    if (target) {
+      target.sets += 1;
+    }
+    guard += 1;
+  }
+  if (estimateMinutes(session) < 40) {
+    session.main.forEach((item) => {
+      item.sets += 1;
+    });
+  }
+  session.estimatedMinutes = estimateMinutes(session);
+  return session;
+}
+
+function sessionCues(profile, intensity, effort) {
+  const cues = [
+    'Move with control and stop short of grinding failure.',
+    `Target effort: ${effort}.`,
+    'Keep 2 to 3 reps in reserve on strength sets.',
+  ];
+  if (profile.kneeFriendly) {
+    cues.push('Knee-friendly mode: use a comfortable depth and skip jumping, running, and deep loaded lunges.');
+  }
+  if (profile.postpartumCore) {
+    cues.push('Postpartum core mode: favor breathing, bracing, dead bugs, bird dogs, and Pallof presses.');
+  }
+  if (profile.dizzinessCare) {
+    cues.push('Dizziness precautions: stand slowly, hydrate between blocks, and exhale on effort.');
+  }
+  if (profile.pelvicEase) {
+    cues.push('Pelvic discomfort lighter option: reduce load, shorten range, and switch to the easier swap if needed.');
+  }
+  if (intensity === 'easy') {
+    cues.push('This is a lighter day. Keep the pace conversational and finish feeling capable.');
+  }
+  return cues;
+}
+
+function buildTimedMove(exerciseRecord, seconds, restSec, load) {
+  return {
+    exerciseId: exerciseRecord.id,
+    name: exerciseRecord.name,
+    pose: exerciseRecord.pose,
+    sets: 1,
+    seconds,
+    restSec,
+    suggestedLoad: load,
+    supersetGroup: null,
+    effort: 'easy',
+    tracking: exerciseRecord.tracking === 'reps' ? 'seconds' : exerciseRecord.tracking,
+    cues: exerciseRecord.cues.slice(),
+  };
+}
+
+function pickPoolMoves(pool, profile, seed, count, recentIds) {
+  const picked = [];
+  const used = new Set();
+  for (let i = 0; i < pool.length && picked.length < count; i += 1) {
+    const rotated = pool[(hashString(`${seed}-${i}`) + i) % pool.length];
+    const record = getExerciseById(rotated);
+    if (!record || used.has(record.id) || !isExerciseAllowed(record, profile)) {
+      continue;
+    }
+    used.add(record.id);
+    picked.push(record);
+  }
+  if (picked.length < count) {
+    EXERCISES.forEach((record) => {
+      if (picked.length >= count) {
+        return;
+      }
+      if (used.has(record.id) || !isExerciseAllowed(record, profile)) {
+        return;
+      }
+      if (pool.includes(record.id) || record.tracking === 'seconds') {
+        used.add(record.id);
+        picked.push(record);
+      }
+    });
+  }
+  return picked;
+}
+
+export function getSwap(exerciseId, profile) {
+  const original = getExerciseById(exerciseId);
+  if (!original) {
+    return null;
+  }
+  const p = profile || {};
+  const tryIds = [...(original.swaps || [])];
+  for (let i = 0; i < tryIds.length; i += 1) {
+    const candidate = getExerciseById(tryIds[i]);
+    if (candidate && candidate.id !== original.id && isExerciseAllowed(candidate, p)) {
+      return candidate;
+    }
+  }
+  const fallback = EXERCISES.find((item) => {
+    if (item.id === original.id || !isExerciseAllowed(item, p)) {
+      return false;
+    }
+    return item.muscles.some((muscle) => original.muscles.includes(muscle));
+  });
+  if (fallback) {
+    return fallback;
+  }
+  if (isExerciseAllowed(original, p)) {
+    return original;
+  }
+  return EXERCISES.find((item) => isExerciseAllowed(item, p)) || null;
+}
+
+function buildMainBlock(slotLists, profile, dateKey, splitId, blockKey, recentIds, intensity, energy, weekIndex, usedIds) {
+  const items = [];
+  slotLists.forEach((candidates, index) => {
+    const chosen = chooseExercise(
+      candidates,
+      profile,
+      `${dateKey}|${splitId}|${blockKey}|${index}`,
+      recentIds,
+      usedIds,
+    );
+    if (!chosen) {
+      return;
+    }
+    const prescription = prescriptionFor(
+      chosen,
+      WEEK_SPLIT.find((d) => d.id === splitId),
+      intensity,
+      energy,
+      weekIndex,
+      profile.pelvicEase,
+    );
+    const load = suggestedLoad(chosen, profile, weekIndex, energy, intensity);
+    const effort = effortFor(intensity, energy);
+    const group = `${blockKey}${(index % 2) + 1}`;
+    usedIds.add(chosen.id);
+    items.push(toSessionExercise(chosen, prescription, load, effort, group));
+  });
+  return items;
+}
+
+export function generateWorkout({ date, profile, readiness, history } = {}) {
+  const p = profile || {};
+  const dateKey = toDateKey(date || p.programStartDate || '2026-01-05');
+  const start = p.programStartDate || dateKey;
+  const split = WEEK_SPLIT[splitIndexForDate(dateKey, start)];
+  const weekIndex = weeksSince(start, dateKey);
+  const energy = normalizeReadiness(readiness);
+  const intensity = resolveIntensity(split, energy, Boolean(p.pelvicEase));
+  const effort = effortFor(intensity, energy);
+  const recentIds = recentExerciseIds(history);
+  const plan = SPLIT_MAIN[split.id];
+
+  const warmupRecords = pickPoolMoves(WARMUP_POOL, p, `${dateKey}-warmup`, 5, recentIds);
+  const cooldownRecords = pickPoolMoves(COOLDOWN_POOL, p, `${dateKey}-cooldown`, 4, recentIds);
+
+  const warmup = warmupRecords.map((record) => {
+    const seconds = record.tracking === 'seconds' ? 45 : 40;
+    return buildTimedMove(record, seconds, 15, suggestedLoad(record, p, weekIndex, energy, intensity));
+  });
+
+  const usedIds = new Set();
+  const block1 = buildMainBlock(plan.block1, p, dateKey, split.id, 'A', recentIds, intensity, energy, weekIndex, usedIds);
+  const block2 = buildMainBlock(plan.block2, p, dateKey, split.id, 'B', recentIds, intensity, energy, weekIndex, usedIds);
+  const main = [...block1, ...block2];
+
+  const cooldown = cooldownRecords.map((record) => {
+    const seconds = 40;
+    return buildTimedMove(record, seconds, 10, suggestedLoad(record, p, weekIndex, energy, intensity));
+  });
+
+  const session = {
+    id: `${dateKey}-${split.id}`,
+    date: dateKey,
+    splitDay: split.id,
+    title: split.title,
+    intensity,
+    estimatedMinutes: 0,
+    warmup,
+    main,
+    cooldown,
+    blocks: [
+      { id: 'block-1', title: 'Block 1', exercises: block1 },
+      { id: 'block-2', title: 'Block 2', exercises: block2 },
+    ],
+    cues: sessionCues(p, intensity, effort),
+    weekIndex,
+    effort,
+  };
+
+  padSessionToForty(session);
+  session.blocks[0].exercises = session.main.filter((item) => String(item.supersetGroup || '').startsWith('A'));
+  session.blocks[1].exercises = session.main.filter((item) => String(item.supersetGroup || '').startsWith('B'));
+  session.estimatedMinutes = estimateMinutes(session);
+  return session;
+}
+
+export function collectSessionExerciseIds(session) {
+  const ids = [];
+  ['warmup', 'main', 'cooldown'].forEach((key) => {
+    (session[key] || []).forEach((item) => {
+      if (item && item.exerciseId) {
+        ids.push(item.exerciseId);
+      }
+    });
+  });
+  return ids;
+}
