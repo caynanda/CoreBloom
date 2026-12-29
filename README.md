@@ -1,78 +1,33 @@
 # CoreBloom
 
-![CoreBloom Logo](./assets/CoreBloom-logo.jpg)
+CoreBloom is a mobile-first home workout and nutrition app. It builds a daily session of at least 40 minutes, keeps form guides close at hand, and plans simple family meals with cups, spoons, calories, and macros.
 
-**CoreBloom** is a postpartum strength training app designed to guide new moms through safe, effective workouts using minimal equipment—resistance bands, a 10 lb dumbbell, and adjustable barbell plates. Our focus is on rebuilding core and pelvic stability, gradually increasing full-body strength, and tracking non-scale health progress.
+All personal stats stay on the device. There is no account and no backend.
 
----
+## Features
 
-## 🎯 MVP Features
+- Onboarding for age, height, weight, equipment, and training modes
+- Deterministic daily workout generator with a 7-day rotating split
+- Optional knee-friendly workouts, gentler core workouts, stand-up reminders, and a lighter core and hip option
+- Guided sessions with one set-logging control, undo, an optional timer, pause and resume, block splits, and one-tap swaps
+- Animated form guides for every exercise
+- Repeatable daily meal template, swaps, inline recipes, a food log, extras logging, household recipe amounts, and a matching grocery list
+- Progress history and streaks
+- Installable PWA
 
-1. **Onboarding Flow**
-   - 4-step introduction: Welcome, How It Works, Safety Tips, Profile Setup
-   - Collects **name** & **recovery notes**, stored in `localStorage`
+## Run
 
-2. **Home Screen**
-   - Dynamic greeting by name
-   - Automatically selects today’s workout (A→B→C cycle)
-   - Weekly progress bar (X of 3 workouts completed)
-
-3. **Workouts Tab**
-   - List of **Workout A (Lower Body)**, **B (Upper Body)**, **C (Core & Mobility)**
-   - Click through to nested routes via `<Outlet>`
-
-4. **Step-by-Step Workout Screens**
-   - **WorkoutA**, **WorkoutB**, **WorkoutC** components
-   - Displays exercise name, sets & reps, instructions, placeholder media
-   - **Back** / **Next** navigation and **Mark Complete** logs to `localStorage`
-
-5. **Progress Tab**
-   - Lists all completed workouts from `localStorage`
-
-6. **Profile Tab**
-   - View & edit **name**, **recovery notes**, **reminders**, **training phase**
-   - Persists changes to `localStorage`
-
----
-
-## 📁 Project Structure
-
-```
-corebloom/
-├── public/
-│   └── index.html
-├── src/
-│   ├── assets/
-│   │   ├── CoreBloom-logo.jpg
-│   │   └── CoreBloom-AppIcon.png
-│   ├── components/
-│   │   ├── Onboarding.jsx
-│   │   ├── Home.jsx
-│   │   ├── Workouts.jsx
-│   │   ├── WorkoutA.jsx
-│   │   ├── WorkoutB.jsx
-│   │   ├── WorkoutC.jsx
-│   │   ├── Progress.jsx
-│   │   └── Profile.jsx
-│   ├── App.jsx
-│   ├── index.js
-│   └── index.css
-├── tailwind.config.js
-├── postcss.config.js
-├── package.json
-└── .gitignore
+```bash
+npm install
+npm run dev
+npm test
+npm run build
 ```
 
----
+## Guidance note
 
-## 🛠 Technology Stack
+CoreBloom offers general fitness and nutrition guidance. Stop if you feel pain, dizziness, or unusual pressure. Check with a clinician if you have a health condition.
 
-- **React** (v18) with functional components & Hooks
-- **React Router** (v6) for navigation
-- **Tailwind CSS** for utility-first styling
-- **lucide-react** for icons
-- **LocalStorage** for lightweight persistence
+## Design notes
 
----
-
-© 2025 CoreBloom# CoreBloom
+The current interface uses the Bloom direction: warm CoreBloom color, bottom tabs, and large tap targets. Form guides use bundled animations from the Open Exercises Dataset, CC BY 4.0. See CREDITS.md.

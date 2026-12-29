@@ -1,138 +1,150 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { BrandMark, Disclaimer } from './Layout.jsx';
+import BodyStatsFields from './BodyStatsFields.jsx';
+import { freshProfile, setOnboarded, updateProfile } from '../lib/appState.js';
+import { saveProfile } from '../lib/storage.js';
 
-const onboardingSteps = [
-  {
-    title: "Welcome to CoreBloom!",
-    content: "Your postpartum journey to strength starts here. Let's get you set up.",
-    showInput: false,
-  },
-  {
-    title: "How It Works",
-    content: "We offer 3 workouts (A, B, C) focusing on lower body, upper body, and core/mobility. Do them in order, listen to your body, and rest when needed.",
-    showInput: false,
-  },
-  {
-    title: "Safety First",
-    content: "Always consult your doctor before starting. Stop if you feel pain. We use bands, a 10lb dumbbell, and optional barbell plates – modify as needed.",
-    showInput: false,
-  },
-  {
-    title: "Your Profile",
-    content: "Let's personalize your experience.",
-    showInput: true,
-  },
+const EQUIPMENT = [
+  ['dumbbells', 'Small dumbbells'],
+  ['barbell', 'Barbell'],
+  ['bands', 'Elastic bands'],
+  ['doorAnchor', 'Door-anchor bands'],
+  ['mats', 'Mats'],
+  ['roller', 'Foam roller'],
+  ['kettlebell', 'Kettlebell (optional)'],
 ];
 
-function Onboarding() {
-  const [step, setStep] = useState(0);
-  const [name, setName] = useState('');
-  const [recoveryNotes, setRecoveryNotes] = useState('');
+export default function Onboarding() {
   const navigate = useNavigate();
+  const [step, setStep] = useState(0);
+  const [profile, setProfile] = useState(freshProfile());
 
-  const currentStep = onboardingSteps[step];
+  const setField = (key, value) => setProfile((prev) => ({ ...prev, [key]: value }));
+  const setEquip = (key, value) => setProfile((prev) => ({
+    ...prev,
+    equipment: { ...prev.equipment, [key]: value },
+  }));
 
-  const handleNext = () => {
-    if (step < onboardingSteps.length - 1) {
-      setStep(s => s + 1);
-    } else {
-      // Final step: Save profile and navigate
-      if (name.trim() === '') {
-        // Basic validation: Ensure name is entered
-        alert('Please enter your name.');
-        return;
-      }
-      
-      console.log("Saving profile data...");
-      const profileData = {
-        name: name.trim(),
-        recoveryNotes: recoveryNotes.trim(),
-        // Add other default profile settings if needed
-        reminders: false, // Example default
-        trainingPhase: 'Phase 1', // Example default
-      };
-      
-      try {
-        localStorage.setItem('profile', JSON.stringify(profileData));
-        console.log("Profile saved successfully:", profileData);
-        
-        // Also set a separate onboarding flag as a backup
-        localStorage.setItem('isOnboardingComplete', 'true');
-        console.log("isOnboardingComplete flag set to true");
-        
-        // Force a reload to ensure App.js useEffect runs again with new localStorage
-        // This helps in case the redirect alone doesn't trigger the useEffect
-        window.location.href = '/';
-      } catch (error) {
-        console.error("Error saving to localStorage:", error);
-        alert("There was an error saving your profile. Please try again.");
-      }
-    }
-  };
-
-  const handleBack = () => {
-    if (step > 0) {
-      setStep(s => s - 1);
-    }
+  const finish = () => {
+    saveProfile(profile);
+    updateProfile(profile);
+    setOnboarded(true);
+    navigate('/', { replace: true });
   };
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen p-6 bg-brand-beige text-center">
-      <div className="bg-white p-8 rounded-lg shadow-md max-w-sm w-full">
-        <h2 className="text-2xl font-bold text-brand-pink-dark mb-4">{currentStep.title}</h2>
-        <p className="text-gray-700 mb-6">{currentStep.content}</p>
+    <div className="page no-tabs onboard-page">
+        <div className="brand" style={{ marginBottom: 16 }}>
+          <BrandMark size="hero" />
+        </div>
 
-        {currentStep.showInput && (
-          <div className="space-y-4 mb-6">
-            <div>
-              <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1 text-left">Name</label>
-              <input
-                type="text"
-                id="name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="input-field"
-                placeholder="Your Name"
-                required
-              />
+        {step === 0 && (
+          <section>
+            <h1>Home strength, built around real days.</h1>
+            <p className="muted">Daily sessions of at least 40 minutes, simple family meals, and form guides you can glance at mid-set.</p>
+            <div className="card">
+              <p>Your stats stay on this device. No account is required.</p>
             </div>
-            <div>
-              <label htmlFor="recoveryNotes" className="block text-sm font-medium text-gray-700 mb-1 text-left">Recovery Notes (Optional)</label>
-              <textarea
-                id="recoveryNotes"
-                value={recoveryNotes}
-                onChange={(e) => setRecoveryNotes(e.target.value)}
-                className="input-field h-24"
-                placeholder="e.g., C-section recovery, diastasis recti concerns..."
-              />
-            </div>
-          </div>
+            <Disclaimer />
+          </section>
         )}
 
-        <div className="flex justify-between items-center mt-8">
-          {step > 0 ? (
-            <button onClick={handleBack} className="text-gray-600 hover:text-gray-800">
-              Back
-            </button>
-          ) : <div /> /* Placeholder to keep alignment */} 
+        {step === 1 && (
+          <section>
+            <h1>Your stats</h1>
+            <p className="muted">Used only to estimate a moderate calorie and protein target.</p>
+            <div className="field">
+              <label htmlFor="name">First name (optional)</label>
+              <input id="name" className="input" value={profile.name} onChange={(e) => setField('name', e.target.value)} />
+            </div>
+            <div className="field">
+              <label htmlFor="age">Age</label>
+              <input id="age" className="input" type="number" min="16" max="90" value={profile.age} onChange={(e) => setField('age', Number(e.target.value))} />
+            </div>
+            <BodyStatsFields profile={profile} onChange={(patch) => setProfile((prev) => ({ ...prev, ...patch }))} />
+            <div className="field">
+              <label htmlFor="activity">Daily activity outside workouts</label>
+              <select id="activity" className="select" value={profile.activity} onChange={(e) => setField('activity', e.target.value)}>
+                <option value="sedentary">Mostly seated</option>
+                <option value="light">Lightly active</option>
+                <option value="moderate">On your feet a fair amount</option>
+                <option value="active">Very active</option>
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="sex">Sex used for the calorie formula</label>
+              <select id="sex" className="select" value={profile.sex} onChange={(e) => setField('sex', e.target.value)}>
+                <option value="female">Female</option>
+                <option value="male">Male</option>
+                <option value="other">Prefer not to say</option>
+              </select>
+            </div>
+          </section>
+        )}
 
-          <button onClick={handleNext} className="btn-pink">
-            {step === onboardingSteps.length - 1 ? 'Finish Setup' : 'Next'}
-          </button>
-        </div>
+        {step === 2 && (
+          <section>
+            <h1>Equipment at home</h1>
+            {EQUIPMENT.map(([key, label]) => (
+              <label className="toggle" key={key}>
+                <span>{label}</span>
+                <input className="check" type="checkbox" checked={Boolean(profile.equipment[key])} onChange={(e) => setEquip(key, e.target.checked)} />
+              </label>
+            ))}
+            <div className="field" style={{ marginTop: 12 }}>
+              <label htmlFor="bells">Dumbbell weights you own (lb, comma separated)</label>
+              <input
+                id="bells"
+                className="input"
+                defaultValue={(profile.weights.dumbbellLb || []).join(', ')}
+                onBlur={(e) => setProfile((prev) => ({
+                  ...prev,
+                  weights: {
+                    ...prev.weights,
+                    dumbbellLb: e.target.value.split(',').map((n) => Number(n.trim())).filter((n) => n > 0),
+                  },
+                }))}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="bar">Barbell working load (lb)</label>
+              <input id="bar" className="input" type="number" value={profile.weights.barbellLb} onChange={(e) => setProfile((prev) => ({ ...prev, weights: { ...prev.weights, barbellLb: Number(e.target.value) } }))} />
+            </div>
+          </section>
+        )}
 
-        {/* Progress Dots */}
-        <div className="flex justify-center space-x-2 mt-6">
-          {onboardingSteps.map((_, index) => (
-            <span
-              key={index}
-              className={`block w-2.5 h-2.5 rounded-full ${index === step ? 'bg-brand-pink-dark' : 'bg-brand-gray'}`}
-            ></span>
-          ))}
+        {step === 3 && (
+          <section>
+            <h1>Optional training settings</h1>
+            <p className="muted">Leave these off unless you want them. You can change them later.</p>
+            <label className="toggle">
+              <span>Knee-friendly workouts</span>
+              <input className="check" type="checkbox" checked={profile.kneeFriendly} onChange={(e) => setField('kneeFriendly', e.target.checked)} />
+            </label>
+            <label className="toggle">
+              <span>Gentler core workouts</span>
+              <input className="check" type="checkbox" checked={profile.postpartumCore} onChange={(e) => setField('postpartumCore', e.target.checked)} />
+            </label>
+            <label className="toggle">
+              <span>Stand-up reminders</span>
+              <input className="check" type="checkbox" checked={profile.dizzinessCare} onChange={(e) => setField('dizzinessCare', e.target.checked)} />
+            </label>
+            <div className="card" style={{ marginTop: 12 }}>
+              <p>Knee-friendly workouts skip jumping, running, deep loaded squats and lunges, and twisting on a planted foot. Gentler core workouts start with breathing, bracing, dead bugs, bird dogs, and Pallof presses. Stand-up reminders prompt a slower start to each session.</p>
+            </div>
+            <Disclaimer />
+          </section>
+        )}
+
+        <div className="btn-row">
+          {step > 0 ? <button className="btn btn-ghost" type="button" onClick={() => setStep(step - 1)}>Back</button> : <span />}
+          {step < 3 ? (
+            <button className="btn btn-primary" type="button" onClick={() => setStep(step + 1)}>Continue</button>
+          ) : (
+            <button className="btn btn-primary" type="button" onClick={finish}>Start CoreBloom</button>
+          )}
         </div>
-      </div>
     </div>
   );
 }
-
-export default Onboarding; 
