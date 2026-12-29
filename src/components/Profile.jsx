@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { getProfile, updateProfile } from '../lib/appState.js';
+import BodyStatsFields from './BodyStatsFields.jsx';
 import { Disclaimer } from './Layout.jsx';
 
 export default function Profile() {
@@ -23,14 +24,7 @@ export default function Profile() {
         <label htmlFor="age">Age</label>
         <input id="age" className="input" type="number" value={profile.age} onChange={(e) => setProfile({ ...profile, age: Number(e.target.value) })} />
       </div>
-      <div className="field">
-        <label htmlFor="height">Height (cm)</label>
-        <input id="height" className="input" type="number" value={profile.heightCm} onChange={(e) => setProfile({ ...profile, heightCm: Number(e.target.value) })} />
-      </div>
-      <div className="field">
-        <label htmlFor="weight">Weight (kg)</label>
-        <input id="weight" className="input" type="number" value={profile.weightKg} onChange={(e) => setProfile({ ...profile, weightKg: Number(e.target.value) })} />
-      </div>
+      <BodyStatsFields profile={profile} onChange={(patch) => setProfile({ ...profile, ...patch })} />
       <div className="field">
         <label htmlFor="activity">Daily activity outside workouts</label>
         <select id="activity" className="select" value={profile.activity} onChange={(e) => setProfile({ ...profile, activity: e.target.value })}>
@@ -38,6 +32,14 @@ export default function Profile() {
           <option value="light">Lightly active</option>
           <option value="moderate">On your feet a fair amount</option>
           <option value="active">Very active</option>
+        </select>
+      </div>
+      <div className="field">
+        <label htmlFor="sex">Sex used for the calorie formula</label>
+        <select id="sex" className="select" value={profile.sex} onChange={(e) => setProfile({ ...profile, sex: e.target.value })}>
+          <option value="female">Female</option>
+          <option value="male">Male</option>
+          <option value="other">Prefer not to say</option>
         </select>
       </div>
       <div className="field">
@@ -56,13 +58,32 @@ export default function Profile() {
         />
       </div>
       <div className="field">
-        <label htmlFor="bar">Barbell load (lb)</label>
+        <label htmlFor="bar">Barbell working load (lb)</label>
         <input id="bar" className="input" type="number" value={profile.weights.barbellLb} onChange={(e) => setProfile({ ...profile, weights: { ...profile.weights, barbellLb: Number(e.target.value) } })} />
+        <p className="muted">The load the session should suggest for barbell lifts.</p>
       </div>
       <label className="toggle"><span>Knee-friendly mode</span><input className="check" type="checkbox" checked={profile.kneeFriendly} onChange={(e) => setProfile({ ...profile, kneeFriendly: e.target.checked })} /></label>
       <label className="toggle"><span>Postpartum core mode</span><input className="check" type="checkbox" checked={profile.postpartumCore} onChange={(e) => setProfile({ ...profile, postpartumCore: e.target.checked })} /></label>
       <label className="toggle"><span>Dizziness precautions</span><input className="check" type="checkbox" checked={profile.dizzinessCare} onChange={(e) => setProfile({ ...profile, dizzinessCare: e.target.checked })} /></label>
-      <label className="toggle"><span>Kettlebell available</span><input className="check" type="checkbox" checked={profile.equipment.kettlebell} onChange={(e) => setProfile({ ...profile, equipment: { ...profile.equipment, kettlebell: e.target.checked } })} /></label>
+      {[
+        ['dumbbells', 'Small dumbbells'],
+        ['barbell', 'Barbell'],
+        ['bands', 'Elastic bands'],
+        ['doorAnchor', 'Door-anchor bands'],
+        ['mats', 'Mats'],
+        ['roller', 'Foam roller'],
+        ['kettlebell', 'Kettlebell available'],
+      ].map(([key, label]) => (
+        <label className="toggle" key={key}>
+          <span>{label}</span>
+          <input
+            className="check"
+            type="checkbox"
+            checked={Boolean(profile.equipment[key])}
+            onChange={(e) => setProfile({ ...profile, equipment: { ...profile.equipment, [key]: e.target.checked } })}
+          />
+        </label>
+      ))}
       <div className="field">
         <label htmlFor="adults">Adult servings</label>
         <input id="adults" className="input" type="number" min="1" value={profile.adultServings} onChange={(e) => setProfile({ ...profile, adultServings: Number(e.target.value) })} />

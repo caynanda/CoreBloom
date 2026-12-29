@@ -25,9 +25,10 @@ function unitWord(unit, quantity) {
 export function formatPortion(ingredient) {
   const qty = formatQty(ingredient.quantity);
   if (ingredient.unit === 'count') {
-    const name = ingredient.quantity > 1 && !/s$/i.test(ingredient.name)
-      ? `${ingredient.name}s`
-      : ingredient.name;
+    const singular = ingredient.name.replace(/s$/i, '');
+    const name = ingredient.quantity > 1
+      ? (/s$/i.test(ingredient.name) ? ingredient.name : `${ingredient.name}s`)
+      : singular;
     return `${qty} ${name}`;
   }
   return `${qty} ${unitWord(ingredient.unit, ingredient.quantity)} ${ingredient.name}`;

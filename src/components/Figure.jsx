@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { getPoseFamily } from '../lib/poses.js';
 import { getExerciseProps, getLicensedVisual } from '../data/visuals.js';
+import { getProfile } from '../lib/appState.js';
 
 const SKIN = '#E2B089';
 const SKIN_D = '#C99572';
@@ -9,7 +10,7 @@ const TOP = '#6F9B84';
 const TOP_D = '#587E6B';
 const LEG = '#3A4540';
 const LEG_D = '#2C3531';
-const SHOE = '#F4EEE4';
+const SHOE = '#E4D3BE';
 
 function lerp(a, b, t) {
   return a + (b - a) * t;
@@ -111,7 +112,7 @@ function Props({ props }) {
       {props.includes('door') && (
         <g>
           <rect x="18" y="18" width="12" height="190" rx="2" fill="#8A8178" />
-          <circle cx="30" cy="96" r="4" fill="#5C564F" />
+          <circle cx="30" cy={props.includes('band-tricep') ? 36 : 96} r="4" fill="#5C564F" />
         </g>
       )}
     </g>
@@ -138,15 +139,45 @@ function SideBody({ pose, props }) {
       {pose.hand && <ellipse cx={pose.hand[0]} cy={pose.hand[1]} rx="4.4" ry="3.6" fill={SKIN} />}
       <Limb a={neck} b={pose.head} w={8} fill={SKIN} />
       <Head c={pose.head} facing={pose.facing || 1} />
-      {props.includes('dumbbell-hips') && pose.hip && (
+      {pose.head && pose.hand && pose.hand[1] < pose.head[1] + 4 && (
         <g>
-          <rect x={pose.hip[0] - 12} y={pose.hip[1] - 16} width="24" height="8" rx="2" fill="#5C564F" />
+          <Limb a={pose.shoulder} b={pose.elbow} w={10} fill={TOP} />
+          <Limb a={pose.elbow} b={pose.hand} w={8} fill={SKIN} />
+          <ellipse cx={pose.hand[0]} cy={pose.hand[1]} rx="4.4" ry="3.6" fill={SKIN} />
         </g>
       )}
-      {(props.includes('dumbbell') || props.includes('dumbbell-chest')) && pose.hand && (
+      {props.includes('bench') && pose.fHand && (
         <g>
-          <rect x={pose.hand[0] - 9} y={pose.hand[1] - 3.5} width="18" height="7" rx="2" fill="#5C564F" />
-          {pose.fHand && <rect x={pose.fHand[0] - 8} y={pose.fHand[1] - 3} width="16" height="6" rx="2" fill="#4A453F" />}
+          <Limb a={pose.fShoulder} b={pose.fElbow} w={9} fill={TOP_D} />
+          <Limb a={pose.fElbow} b={pose.fHand} w={7.5} fill={SKIN_D} />
+          <ellipse cx={pose.fHand[0]} cy={pose.fHand[1]} rx="4.2" ry="3.4" fill={SKIN_D} />
+        </g>
+      )}
+      {props.includes('dumbbell-hips') && pose.hip && (
+        <g>
+          <rect x={pose.hip[0] - 14} y={pose.hip[1] - 16} width="28" height="6" rx="2" fill="#5C564F" />
+          <rect x={pose.hip[0] - 18} y={pose.hip[1] - 20} width="6" height="14" rx="1.5" fill="#3A4540" />
+          <rect x={pose.hip[0] + 12} y={pose.hip[1] - 20} width="6" height="14" rx="1.5" fill="#3A4540" />
+        </g>
+      )}
+      {props.includes('barbell-hips') && pose.hip && (
+        <g>
+          <rect x={pose.hip[0] - 36} y={pose.hip[1] - 22} width="68" height="6" rx="2" fill="#5C564F" />
+          <ellipse cx={pose.hip[0] - 34} cy={pose.hip[1] - 19} rx="6.5" ry="15" fill="#3A4540" />
+          <ellipse cx={pose.hip[0] + 30} cy={pose.hip[1] - 19} rx="7" ry="16" fill="#2C3531" />
+        </g>
+      )}
+      {(props.includes('dumbbell') || props.includes('dumbbell-single') || props.includes('dumbbell-chest')) && pose.hand && (
+        <g>
+          <rect x={pose.hand[0] - 11} y={pose.hand[1] - 4} width="22" height="8" rx="2" fill="#5C564F" />
+          {props.includes('dumbbell') && pose.fHand && <rect x={pose.fHand[0] - 8} y={pose.fHand[1] - 3} width="16" height="6" rx="2" fill="#4A453F" />}
+        </g>
+      )}
+      {props.includes('dumbbell-lap') && pose.knee && (
+        <g>
+          <rect x={pose.knee[0] - 16} y={pose.knee[1] - 14} width="30" height="5" rx="2" fill="#5C564F" />
+          <rect x={pose.knee[0] - 20} y={pose.knee[1] - 18} width="6" height="13" rx="1.5" fill="#3A4540" />
+          <rect x={pose.knee[0] + 12} y={pose.knee[1] - 18} width="6" height="13" rx="1.5" fill="#3A4540" />
         </g>
       )}
       {props.includes('kettlebell') && pose.hand && (
@@ -157,9 +188,10 @@ function SideBody({ pose, props }) {
       )}
       {props.includes('barbell') && pose.hand && (
         <g>
-          <rect x={pose.hand[0] - 34} y={pose.hand[1] - 2} width="68" height="4" rx="2" fill="#5C564F" />
-          <rect x={pose.hand[0] - 38} y={pose.hand[1] - 10} width="8" height="20" rx="2" fill="#3A4540" />
-          <rect x={pose.hand[0] + 30} y={pose.hand[1] - 10} width="8" height="20" rx="2" fill="#3A4540" />
+          <rect x={pose.hand[0] - 4} y={pose.hand[1] - 2} width="26" height="4" rx="2" fill="#5C564F" />
+          <ellipse cx={pose.hand[0] + 2} cy={pose.hand[1]} rx="6" ry="14" fill="#2C3531" />
+          <ellipse cx={pose.hand[0] + 18} cy={pose.hand[1]} rx="3.6" ry="9" fill="#4A453F" />
+          <ellipse cx={pose.hand[0]} cy={pose.hand[1]} rx="4.4" ry="3.6" fill={SKIN} />
         </g>
       )}
     </g>
@@ -218,6 +250,10 @@ function Bands({ props, pose }) {
         <path d={`M ${footX - 8} ${footY} C ${footX - 18} ${(pose.hand[1] + footY) / 2} ${pose.hand[0] - 8} ${pose.hand[1] + 18} ${pose.hand[0]} ${pose.hand[1]}`} fill="none" stroke="#DB2777" strokeWidth="3.4" />
       </g>
     );
+  }
+  if (props.includes('band-tricep') && pose.hand) {
+    const peak = Math.min(16, pose.hand[1] - 10);
+    return <path d={`M 30 36 Q ${(30 + pose.hand[0]) / 2} ${peak} ${pose.hand[0]} ${pose.hand[1]}`} fill="none" stroke="#DB2777" strokeWidth="3.4" />;
   }
   if ((props.includes('band-hands') || props.includes('band-pallof')) && pose.hand) {
     const anchorY = props.includes('band-pallof') ? 96 : 96;
@@ -279,7 +315,13 @@ export function FigureStage({ poseKey, exerciseId, phase = 'loop', label }) {
   }
 
   const pose = mixPose(family.start, family.end, tick);
-  const props = getExerciseProps(exerciseId, family.props || []);
+  const props = (() => {
+    const base = getExerciseProps(exerciseId, family.props || []);
+    if (exerciseId === 'hip-thrust' && getProfile()?.equipment?.barbell) {
+      return ['mat', 'bench-thrust', 'barbell-hips'];
+    }
+    return base;
+  })();
   const view = pose.view || family.start.view;
 
   return (

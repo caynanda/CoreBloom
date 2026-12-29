@@ -23,16 +23,18 @@ export default function Recipe() {
   }
 
   return (
-    <div className="page">
+    <div className="page recipe-page">
       <Link className="btn btn-ghost" to="/food">Food</Link>
       <div className="kicker">{meal.slot}</div>
       <h1>{meal.name}</h1>
       <article className="card">
-        <MealArt meal={meal} />
-        <p className="macro-line">{meal.macros.calories} kcal</p>
-        <p className="muted macro-line">Protein {formatMacro(meal.macros.protein)} g</p>
-        <p className="muted macro-line">Carbohydrates {formatMacro(meal.macros.carbs)} g</p>
-        <p className="muted macro-line">Fat {formatMacro(meal.macros.fat)} g</p>
+        <div className="recipe-art"><MealArt meal={meal} /></div>
+        <div className="macro-grid">
+          <p className="muted"><span>Calories</span><b>{meal.macros.calories} kcal</b></p>
+          <p className="muted"><span>Protein</span><b>{formatMacro(meal.macros.protein)} g</b></p>
+          <p className="muted"><span>Carbohydrates</span><b>{formatMacro(meal.macros.carbs)} g</b></p>
+          <p className="muted"><span>Fat</span><b>{formatMacro(meal.macros.fat)} g</b></p>
+        </div>
       </article>
       <article className="card">
         <h2>Portions for one adult</h2>

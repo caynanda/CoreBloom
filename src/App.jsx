@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { BrandMark, TabBar } from './components/Layout.jsx';
 import Onboarding from './components/Onboarding.jsx';
@@ -17,9 +17,12 @@ import { isOnboarded } from './lib/appState.js';
 export default function App() {
   const location = useLocation();
   const onboarded = isOnboarded();
+  const mainRef = useRef(null);
 
   useEffect(() => {
-    window.scrollTo(0, 0);
+    if (mainRef.current) {
+      mainRef.current.scrollTo(0, 0);
+    }
   }, [location.pathname]);
   const hideTabs = !onboarded || location.pathname.startsWith('/session') || location.pathname.startsWith('/onboarding') || location.pathname.startsWith('/contact');
 
@@ -34,20 +37,22 @@ export default function App() {
           <div className="brand"><BrandMark /> Core<span>Bloom</span></div>
         </header>
       )}
-      <Routes>
-        <Route path="/onboarding" element={<Onboarding />} />
-        <Route path="/" element={<Home />} />
-        <Route path="/train" element={<Train />} />
-        <Route path="/session" element={<WorkoutSession />} />
-        <Route path="/form/:exerciseId" element={<FormGuide />} />
-        <Route path="/food" element={<Food />} />
-        <Route path="/recipe/:mealId" element={<Recipe />} />
-        <Route path="/progress" element={<Progress />} />
-        <Route path="/you" element={<Profile />} />
-        <Route path="/core-check" element={<CoreCheck />} />
-        <Route path="/contact" element={<ContactSheet />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+      <main className="app-main" ref={mainRef}>
+        <Routes>
+          <Route path="/onboarding" element={<Onboarding />} />
+          <Route path="/" element={<Home />} />
+          <Route path="/train" element={<Train />} />
+          <Route path="/session" element={<WorkoutSession />} />
+          <Route path="/form/:exerciseId" element={<FormGuide />} />
+          <Route path="/food" element={<Food />} />
+          <Route path="/recipe/:mealId" element={<Recipe />} />
+          <Route path="/progress" element={<Progress />} />
+          <Route path="/you" element={<Profile />} />
+          <Route path="/core-check" element={<CoreCheck />} />
+          <Route path="/contact" element={<ContactSheet />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </main>
       {!hideTabs && <TabBar />}
     </div>
   );

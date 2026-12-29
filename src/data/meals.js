@@ -1,7 +1,10 @@
 /**
  * Fast family meals, daily template, and banned ingredient list.
  * Portions use cups, tablespoons, teaspoons, and countable units.
+ * Meal macros are calculated from those portions.
  */
+
+import { macrosFromIngredients } from '../lib/foodMacros.js';
 
 export const BANNED_INGREDIENTS = [
   'bell pepper',
@@ -23,19 +26,15 @@ export const BANNED_INGREDIENTS = [
   'lime juice',
 ];
 
-function macros(protein, carbs, fat) {
-  const calories = Math.round(4 * protein + 4 * carbs + 9 * fat);
-  return { calories, protein, carbs, fat };
-}
-
 function meal(partial) {
+  const ingredients = partial.ingredients || [];
   return {
     servings: 1,
     kidScale: 0.5,
     recipe: [],
-    ingredients: [],
     ...partial,
-    macros: macros(partial.protein, partial.carbs, partial.fat),
+    ingredients,
+    macros: macrosFromIngredients(ingredients),
   };
 }
 
@@ -44,11 +43,8 @@ export const MEALS = [
     id: 'oatmeal-banana-pb',
     slot: 'breakfast',
     name: 'Banana peanut butter oatmeal',
-    protein: 28,
-    carbs: 62,
-    fat: 16,
     ingredients: [
-      { name: 'rolled oats', quantity: 0.75, unit: 'cup' },
+      { name: 'rolled oats', quantity: 0.5, unit: 'cup' },
       { name: 'milk', quantity: 1, unit: 'cup' },
       { name: 'banana', quantity: 1, unit: 'count' },
       { name: 'peanut butter', quantity: 1, unit: 'tablespoon' },
@@ -57,7 +53,7 @@ export const MEALS = [
     ],
     recipe: [
       'Simmer oats in milk for 5 minutes.',
-      'Stir in the cottage cheese until the oats are creamy. The cottage cheese is mixed through the bowl on purpose.',
+      'Stir in the cottage cheese until the oats are creamy.',
       'Slice the banana on top.',
       'Add peanut butter and cinnamon.',
     ],
@@ -66,9 +62,6 @@ export const MEALS = [
     id: 'eggs-toast-berries',
     slot: 'breakfast',
     name: 'Scrambled eggs with toast and berries',
-    protein: 22,
-    carbs: 32,
-    fat: 16,
     ingredients: [
       { name: 'eggs', quantity: 2, unit: 'count' },
       { name: 'whole grain bread', quantity: 2, unit: 'count' },
@@ -86,9 +79,6 @@ export const MEALS = [
     id: 'cottage-cheese-peach',
     slot: 'breakfast',
     name: 'Cottage cheese bowl with peaches and granola',
-    protein: 24,
-    carbs: 36,
-    fat: 8,
     ingredients: [
       { name: 'cottage cheese', quantity: 1, unit: 'cup' },
       { name: 'canned peaches', quantity: 0.5, unit: 'cup' },
@@ -103,9 +93,6 @@ export const MEALS = [
     id: 'potato-egg-hash',
     slot: 'breakfast',
     name: 'Potato and egg skillet',
-    protein: 20,
-    carbs: 34,
-    fat: 14,
     ingredients: [
       { name: 'potato', quantity: 1, unit: 'count' },
       { name: 'eggs', quantity: 2, unit: 'count' },
@@ -123,12 +110,9 @@ export const MEALS = [
     id: 'turkey-cheddar-wrap',
     slot: 'lunch',
     name: 'Turkey cheddar wrap with cucumber',
-    protein: 36,
-    carbs: 38,
-    fat: 16,
     ingredients: [
       { name: 'whole wheat tortilla', quantity: 1, unit: 'count' },
-      { name: 'turkey slices', quantity: 5, unit: 'count' },
+      { name: 'turkey slices', quantity: 8, unit: 'count' },
       { name: 'cheddar slices', quantity: 2, unit: 'count' },
       { name: 'cucumber', quantity: 0.5, unit: 'cup' },
       { name: 'mayonnaise', quantity: 1, unit: 'teaspoon' },
@@ -143,9 +127,6 @@ export const MEALS = [
     id: 'chicken-rice-bowl',
     slot: 'lunch',
     name: 'Chicken rice bowl with green beans',
-    protein: 32,
-    carbs: 42,
-    fat: 10,
     ingredients: [
       { name: 'cooked chicken', quantity: 1, unit: 'cup' },
       { name: 'cooked rice', quantity: 1, unit: 'cup' },
@@ -162,9 +143,6 @@ export const MEALS = [
     id: 'tuna-pasta',
     slot: 'lunch',
     name: 'Tuna pasta with peas',
-    protein: 30,
-    carbs: 44,
-    fat: 12,
     ingredients: [
       { name: 'cooked pasta', quantity: 1, unit: 'cup' },
       { name: 'canned tuna', quantity: 1, unit: 'count' },
@@ -181,9 +159,6 @@ export const MEALS = [
     id: 'bean-cheese-quesadilla',
     slot: 'lunch',
     name: 'Bean and cheese quesadilla',
-    protein: 22,
-    carbs: 38,
-    fat: 16,
     ingredients: [
       { name: 'whole wheat tortilla', quantity: 1, unit: 'count' },
       { name: 'black beans', quantity: 0.5, unit: 'cup' },
@@ -200,25 +175,20 @@ export const MEALS = [
     id: 'apple-cheddar',
     slot: 'snack',
     name: 'Apple and cheddar',
-    protein: 16,
-    carbs: 24,
-    fat: 12,
     ingredients: [
       { name: 'apple', quantity: 1, unit: 'count' },
+      { name: 'berries', quantity: 0.5, unit: 'cup' },
       { name: 'cheddar slices', quantity: 2, unit: 'count' },
       { name: 'cottage cheese', quantity: 0.5, unit: 'cup' },
     ],
     recipe: [
-      'Slice the apple and serve with cheddar and cottage cheese.',
+      'Slice the apple and serve with berries, cheddar, and cottage cheese.',
     ],
   }),
   meal({
     id: 'banana-pb',
     slot: 'snack',
     name: 'Banana and peanut butter',
-    protein: 8,
-    carbs: 28,
-    fat: 8,
     ingredients: [
       { name: 'banana', quantity: 1, unit: 'count' },
       { name: 'peanut butter', quantity: 1, unit: 'tablespoon' },
@@ -231,9 +201,6 @@ export const MEALS = [
     id: 'cottage-cheese-berries',
     slot: 'snack',
     name: 'Cottage cheese and berries',
-    protein: 14,
-    carbs: 12,
-    fat: 4,
     ingredients: [
       { name: 'cottage cheese', quantity: 0.5, unit: 'cup' },
       { name: 'berries', quantity: 0.5, unit: 'cup' },
@@ -246,9 +213,6 @@ export const MEALS = [
     id: 'crackers-cheese',
     slot: 'snack',
     name: 'Cheese and whole grain crackers',
-    protein: 8,
-    carbs: 16,
-    fat: 8,
     ingredients: [
       { name: 'whole grain crackers', quantity: 6, unit: 'count' },
       { name: 'cheddar slice', quantity: 1, unit: 'count' },
@@ -261,9 +225,6 @@ export const MEALS = [
     id: 'hummus-carrots',
     slot: 'snack',
     name: 'Hummus and carrots',
-    protein: 6,
-    carbs: 18,
-    fat: 7,
     ingredients: [
       { name: 'hummus', quantity: 0.25, unit: 'cup' },
       { name: 'carrots', quantity: 1, unit: 'cup' },
@@ -276,12 +237,9 @@ export const MEALS = [
     id: 'baked-chicken-rice',
     slot: 'dinner',
     name: 'Baked chicken, rice, and carrots',
-    protein: 46,
-    carbs: 52,
-    fat: 14,
     ingredients: [
       { name: 'chicken breast', quantity: 1, unit: 'count' },
-      { name: 'cooked rice', quantity: 1.25, unit: 'cup' },
+      { name: 'cooked rice', quantity: 1, unit: 'cup' },
       { name: 'carrots', quantity: 1, unit: 'cup' },
       { name: 'olive oil', quantity: 1, unit: 'teaspoon' },
       { name: 'garlic powder', quantity: 0.25, unit: 'teaspoon' },
@@ -296,9 +254,6 @@ export const MEALS = [
     id: 'beef-potato-skillet',
     slot: 'dinner',
     name: 'Beef and potato skillet with green beans',
-    protein: 32,
-    carbs: 40,
-    fat: 16,
     ingredients: [
       { name: 'ground beef', quantity: 0.75, unit: 'cup' },
       { name: 'potato', quantity: 1, unit: 'count' },
@@ -316,9 +271,6 @@ export const MEALS = [
     id: 'salmon-rice-broccoli',
     slot: 'dinner',
     name: 'Salmon, rice, and broccoli',
-    protein: 34,
-    carbs: 40,
-    fat: 16,
     ingredients: [
       { name: 'salmon fillet', quantity: 1, unit: 'count' },
       { name: 'cooked rice', quantity: 1, unit: 'cup' },
@@ -336,11 +288,8 @@ export const MEALS = [
     id: 'turkey-pasta',
     slot: 'dinner',
     name: 'Pasta with turkey meat sauce',
-    protein: 34,
-    carbs: 52,
-    fat: 12,
     ingredients: [
-      { name: 'cooked pasta', quantity: 1.5, unit: 'cup' },
+      { name: 'cooked pasta', quantity: 1.25, unit: 'cup' },
       { name: 'ground turkey', quantity: 0.75, unit: 'cup' },
       { name: 'mild tomato sauce', quantity: 0.75, unit: 'cup' },
       { name: 'onion', quantity: 0.25, unit: 'cup' },

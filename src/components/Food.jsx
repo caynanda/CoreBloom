@@ -15,7 +15,6 @@ import {
 import { toDateKey } from '../lib/dates.js';
 import { formatPortion } from '../lib/portions.js';
 import CalorieRing from './CalorieRing.jsx';
-import MealArt from './MealArt.jsx';
 
 export default function Food() {
   const [profile, setProfile] = useState(getProfile());
@@ -69,7 +68,7 @@ export default function Food() {
     <div className="page">
       <div className="kicker">Food</div>
       <h1>Today's plates</h1>
-      <p className="muted">Portions use cups and spoons. The daily template scales toward your calorie and protein targets.</p>
+      <p className="muted">Cups and spoons only. Portions scale toward your calorie and protein targets.</p>
 
       <article className="card food-summary">
         <CalorieRing left={Math.max(0, targets.calories - eaten.calories)} total={targets.calories} eaten={eaten.calories} />
@@ -79,6 +78,41 @@ export default function Food() {
           <div>Fat {formatMacro(eaten.fat)} / {targets.fat} g<div className="bar gold"><i style={{ width: `${Math.min(100, (eaten.fat / targets.fat) * 100)}%` }} /></div></div>
         </div>
       </article>
+
+      {['breakfast', 'lunch', 'snack', 'dinner'].map((slot) => {
+        const meal = plan.meals[slot];
+        return (
+          <article className="card food-card" key={slot}>
+            <div className="kicker">{slot}</div>
+            <h2>{meal.name}</h2>
+            <div className="portion-row" style={{ marginTop: 8 }}>
+              {meal.ingredients.map((ingredient) => (
+                <span className="portion" key={ingredient.name}>{formatPortion(ingredient)}</span>
+              ))}
+            </div>
+            <div className="macro-grid">
+              <p className="muted"><span>Calories</span><b>{meal.macros.calories} kcal</b></p>
+              <p className="muted"><span>Protein</span><b>{formatMacro(meal.macros.protein)} g</b></p>
+              <p className="muted"><span>Carbohydrates</span><b>{formatMacro(meal.macros.carbs)} g</b></p>
+              <p className="muted"><span>Fat</span><b>{formatMacro(meal.macros.fat)} g</b></p>
+            </div>
+            <div className="btn-row">
+              <Link className="btn btn-ghost" to={`/recipe/${meal.id}`}>Recipe</Link>
+              <button className="btn btn-primary" type="button" onClick={() => markEaten(meal)}>
+                {loggedIds.has(meal.id) ? 'Undo log' : 'Log eaten'}
+              </button>
+            </div>
+            <div className="field" style={{ marginTop: 10, marginBottom: 0 }}>
+              <label htmlFor={`swap-${slot}`}>Swap {slot}</label>
+              <select id={`swap-${slot}`} className="select" value={planIds[slot]} onChange={(e) => swap(slot, e.target.value)}>
+                {getSlotAlternatives(slot).map((option) => (
+                  <option key={option.id} value={option.id}>{option.name}</option>
+                ))}
+              </select>
+            </div>
+          </article>
+        );
+      })}
 
       <article className="card">
         <h2>Who is eating</h2>
@@ -92,43 +126,9 @@ export default function Food() {
             <input className="input" type="number" min="0" value={profile.littleKidServings} onChange={(e) => saveHousehold({ littleKidServings: Number(e.target.value) || 0 })} />
           </label>
         </div>
-        <p className="muted">Household cooking total, not your personal target: {household.calories} kcal, protein {formatMacro(household.protein)} g, carbohydrates {formatMacro(household.carbs)} g, fat {formatMacro(household.fat)} g. Little-kid plates use about half of one adult serving.</p>
-        <p className="muted">Your planned adult day is {plan.totals.calories} kcal and {formatMacro(plan.totals.protein)} g protein. The targets are {targets.calories} kcal and {targets.protein} g protein.</p>
+        <p className="muted">Cook {household.calories} kcal for the household. Little-kid plates use about half of one adult serving.</p>
+        <p className="muted">Your planned day is {plan.totals.calories} kcal and {formatMacro(plan.totals.protein)} g protein. Targets are {targets.calories} kcal and {targets.protein} g protein.</p>
       </article>
-
-      {['breakfast', 'lunch', 'snack', 'dinner'].map((slot) => {
-        const meal = plan.meals[slot];
-        return (
-          <article className="card" key={slot}>
-            <div className="kicker">{slot}</div>
-            <h2>{meal.name}</h2>
-            <MealArt meal={meal} />
-            <div className="portion-row" style={{ marginTop: 10 }}>
-              {meal.ingredients.map((ingredient) => (
-                <span className="portion" key={ingredient.name}>{formatPortion(ingredient)}</span>
-              ))}
-            </div>
-            <p className="muted macro-line">{meal.macros.calories} kcal</p>
-            <p className="muted macro-line">Protein {formatMacro(meal.macros.protein)} g</p>
-            <p className="muted macro-line">Carbohydrates {formatMacro(meal.macros.carbs)} g</p>
-            <p className="muted macro-line">Fat {formatMacro(meal.macros.fat)} g</p>
-            <div className="field">
-              <label htmlFor={`swap-${slot}`}>Swap {slot}</label>
-              <select id={`swap-${slot}`} className="select" value={planIds[slot]} onChange={(e) => swap(slot, e.target.value)}>
-                {getSlotAlternatives(slot).map((option) => (
-                  <option key={option.id} value={option.id}>{option.name}</option>
-                ))}
-              </select>
-            </div>
-            <div className="btn-row">
-              <Link className="btn btn-ghost" to={`/recipe/${meal.id}`}>Recipe</Link>
-              <button className="btn btn-primary" type="button" onClick={() => markEaten(meal)}>
-                {loggedIds.has(meal.id) ? 'Undo log' : 'Log eaten'}
-              </button>
-            </div>
-          </article>
-        );
-      })}
 
       <article className="card">
         <h2>Household grocery list</h2>

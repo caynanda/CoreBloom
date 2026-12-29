@@ -155,7 +155,7 @@ export const EXERCISES = [
     pose: 'hip-thrust',
     equipment: ['mats', 'dumbbells'],
     muscles: ['glutes', 'hamstrings'],
-    cues: ['Rest your upper back on the bench, with feet flat.', 'Drive through the heels and squeeze the glutes.', 'Keep the chin tucked and ribs down.'],
+    cues: ['Rest your upper back on a bench or sturdy couch, with feet flat.', 'Drive through the heels and squeeze the glutes.', 'Keep the chin tucked and ribs down.'],
     mistakes: ['Overarching at the top.', 'Letting the knees cave in.'],
     compound: true,
     pelvicHeavy: true,
@@ -745,7 +745,7 @@ export const EXERCISES = [
   exercise({
     id: 'foam-roll-glutes',
     name: 'Foam Roll Glutes',
-    pose: 'foam-roll',
+    pose: 'foam-roll-glutes',
     equipment: ['roller', 'mats'],
     muscles: ['glutes'],
     cues: ['Sit on the roller and cross one ankle over the other knee.', 'Roll slowly over the glute.', 'Pause and breathe on tight spots.'],

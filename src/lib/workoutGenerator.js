@@ -91,7 +91,7 @@ const SPLIT_MAIN = {
   'lower-hinge': {
     block1: [
       ['hip-thrust', 'glute-bridge'],
-      ['dumbbell-rdl', 'barbell-rdl', 'band-good-morning', 'kettlebell-deadlift'],
+      ['barbell-rdl', 'dumbbell-rdl', 'band-good-morning', 'kettlebell-deadlift'],
       ['chair-squat', 'box-squat', 'goblet-squat-comfortable'],
     ],
     block2: [
@@ -102,7 +102,7 @@ const SPLIT_MAIN = {
   },
   'upper-core': {
     block1: [
-      ['dumbbell-row', 'barbell-row', 'band-row'],
+      ['barbell-row', 'dumbbell-row', 'band-row'],
       ['floor-press', 'band-chest-press', 'incline-push-up'],
       ['overhead-press', 'band-overhead-press'],
     ],
@@ -126,12 +126,12 @@ const SPLIT_MAIN = {
   },
   'full-body': {
     block1: [
-      ['dumbbell-rdl', 'barbell-rdl', 'band-good-morning'],
+      ['barbell-rdl', 'dumbbell-rdl', 'band-good-morning'],
       ['floor-press', 'band-chest-press', 'incline-push-up'],
       ['chair-squat', 'box-squat', 'goblet-squat-comfortable'],
     ],
     block2: [
-      ['dumbbell-row', 'band-row', 'barbell-row'],
+      ['barbell-row', 'dumbbell-row', 'band-row'],
       ['hip-thrust', 'glute-bridge'],
       ['pallof-press', 'dead-bug'],
     ],
@@ -302,6 +302,10 @@ export function suggestedLoad(exerciseRecord, profile, weekIndex, energy, intens
   if (equipment.includes('kettlebell')) {
     return 'kettlebell';
   }
+  if (exerciseRecord.id === 'hip-thrust' && profile.equipment?.barbell) {
+    const lb = ((profile.weights || {}).barbellLb) || 20;
+    return `${lb} lb barbell`;
+  }
   if (equipment.includes('barbell')) {
     const lb = ((profile.weights || {}).barbellLb) || 20;
     return `${lb} lb barbell`;
@@ -311,14 +315,17 @@ export function suggestedLoad(exerciseRecord, profile, weekIndex, energy, intens
     if (!bells.length) {
       return 'dumbbells';
     }
-    let idx = Math.min(bells.length - 1, Math.floor(weekIndex / 2));
+    const isolation = !exerciseRecord.compound && /calf|curl|lateral/.test(exerciseRecord.id);
+    let idx = isolation ? Math.max(0, bells.length - 2) : bells.length - 1;
     if (energy <= 2 || intensity === 'easy') {
       idx = Math.max(0, idx - 1);
     }
     if (profile.pelvicEase) {
       idx = 0;
     }
-    return `${bells[idx]} lb dumbbell`;
+    const pair = ['dumbbell-rdl', 'dumbbell-row', 'floor-press', 'overhead-press', 'bicep-curl', 'lateral-raise', 'farmer-carry', 'dumbbell-low-step-up'];
+    const noun = pair.includes(exerciseRecord.id) ? 'dumbbells' : 'dumbbell';
+    return `${bells[idx]} lb ${noun}`;
   }
   if (equipment.includes('bands')) {
     if (weekIndex >= 4 && intensity === 'hard') {
@@ -351,6 +358,9 @@ function prescriptionFor(exerciseRecord, split, intensity, energy, weekIndex, pe
     }
   } else {
     reps = intensity === 'hard' ? 8 : intensity === 'easy' ? 12 : 10;
+    if ((exerciseRecord.muscles || []).includes('calves')) {
+      reps = Math.max(reps, 12);
+    }
     if (weekIndex >= 1) {
       reps += 1;
     }
@@ -365,6 +375,13 @@ function prescriptionFor(exerciseRecord, split, intensity, energy, weekIndex, pe
   let restSec = intensity === 'hard' ? 75 : intensity === 'moderate' ? 60 : 40;
   if (energy <= 2) {
     restSec += 15;
+  }
+  const muscles = exerciseRecord.muscles || [];
+  if (muscles.includes('core') && !exerciseRecord.compound) {
+    restSec = Math.min(restSec, 45);
+  }
+  if (String(exerciseRecord.id || '').includes('carry')) {
+    restSec = Math.min(restSec, 50);
   }
 
   return { sets, reps: timed ? null : reps, seconds: timed ? seconds : null, restSec };
@@ -430,31 +447,64 @@ export function estimateMinutes(session) {
   return Math.round((minutes + transitions + overhead) * 10) / 10;
 }
 
+function restPadCap(item, intensity) {
+  const id = String(item.exerciseId || '');
+  if (id.includes('carry')) {
+    return 50;
+  }
+  const record = getExerciseById(item.exerciseId);
+  const muscles = record?.muscles || [];
+  if (muscles.includes('core') && !record?.compound) {
+    return 45;
+  }
+  if (intensity === 'easy') {
+    return 50;
+  }
+  if (intensity === 'moderate') {
+    return 70;
+  }
+  return 90;
+}
+
 function padSessionToForty(session) {
   let guard = 0;
   while (estimateMinutes(session) < 40 && guard < 80) {
-    const timed = [...session.main, ...session.warmup, ...session.cooldown]
-      .find((item) => item.seconds != null && item.seconds < 60);
-    if (timed) {
-      timed.seconds += 5;
+    const mainTimed = session.main.find((item) => item.seconds != null && item.seconds < 50);
+    const mainReps = session.main.find((item) => item.reps != null && item.reps < 12);
+    const mainRest = session.main.find((item) => item.restSec < restPadCap(item, session.intensity));
+    const warmupTimed = session.warmup.find((item) => item.seconds != null && item.seconds < 45);
+    const cooldownTimed = session.cooldown.find((item) => item.seconds != null && item.seconds < 45);
+    if (mainTimed) {
+      mainTimed.seconds += 5;
+    } else if (mainReps) {
+      mainReps.reps += 1;
+    } else if (mainRest) {
+      mainRest.restSec += 5;
+    } else if (warmupTimed) {
+      warmupTimed.seconds += 5;
+    } else if (cooldownTimed) {
+      cooldownTimed.seconds += 5;
     } else {
-      const target = session.main[guard % session.main.length];
-      if (target && target.restSec < 90) {
-        target.restSec += 5;
-      } else if (session.cooldown[guard % Math.max(1, session.cooldown.length)]) {
-        session.cooldown[guard % session.cooldown.length].seconds += 5;
-      } else {
-        break;
-      }
+      break;
     }
     guard += 1;
   }
-  while (estimateMinutes(session) < 40) {
-    const target = session.main.find((item) => item.restSec < 120) || session.main[0];
+  while (estimateMinutes(session) < 40 && guard < 120) {
+    const target = session.main.find((item) => item.restSec < restPadCap(item, session.intensity))
+      || session.main.find((item) => item.seconds != null && item.seconds < 55)
+      || session.main.find((item) => item.reps != null && item.reps < 15)
+      || session.warmup.find((item) => item.seconds != null && item.seconds < 50);
     if (!target) {
       break;
     }
-    target.restSec += 5;
+    if (target.reps != null && target.reps < 15 && target.restSec >= restPadCap(target, session.intensity)) {
+      target.reps += 1;
+    } else if (target.seconds != null && (target.restSec >= restPadCap(target, session.intensity) || target.sets === 1)) {
+      target.seconds += 5;
+    } else {
+      target.restSec += 5;
+    }
+    guard += 1;
   }
   session.estimatedMinutes = estimateMinutes(session);
   return session;

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BrandMark, Disclaimer } from './Layout.jsx';
+import BodyStatsFields from './BodyStatsFields.jsx';
 import { freshProfile, setOnboarded, updateProfile } from '../lib/appState.js';
 import { saveProfile } from '../lib/storage.js';
 
@@ -33,8 +34,7 @@ export default function Onboarding() {
   };
 
   return (
-    <div className="app-shell">
-      <div className="page no-tabs onboard-page">
+    <div className="page no-tabs onboard-page">
         <div className="brand" style={{ marginBottom: 16 }}>
           <BrandMark />
           Core<span>Bloom</span>
@@ -63,14 +63,7 @@ export default function Onboarding() {
               <label htmlFor="age">Age</label>
               <input id="age" className="input" type="number" min="16" max="90" value={profile.age} onChange={(e) => setField('age', Number(e.target.value))} />
             </div>
-            <div className="field">
-              <label htmlFor="height">Height (cm)</label>
-              <input id="height" className="input" type="number" value={profile.heightCm} onChange={(e) => setField('heightCm', Number(e.target.value))} />
-            </div>
-            <div className="field">
-              <label htmlFor="weight">Weight (kg)</label>
-              <input id="weight" className="input" type="number" value={profile.weightKg} onChange={(e) => setField('weightKg', Number(e.target.value))} />
-            </div>
+            <BodyStatsFields profile={profile} onChange={(patch) => setProfile((prev) => ({ ...prev, ...patch }))} />
             <div className="field">
               <label htmlFor="activity">Daily activity outside workouts</label>
               <select id="activity" className="select" value={profile.activity} onChange={(e) => setField('activity', e.target.value)}>
@@ -116,7 +109,7 @@ export default function Onboarding() {
               />
             </div>
             <div className="field">
-              <label htmlFor="bar">Barbell or plate load (lb)</label>
+              <label htmlFor="bar">Barbell working load (lb)</label>
               <input id="bar" className="input" type="number" value={profile.weights.barbellLb} onChange={(e) => setProfile((prev) => ({ ...prev, weights: { ...prev.weights, barbellLb: Number(e.target.value) } }))} />
             </div>
           </section>
@@ -152,7 +145,6 @@ export default function Onboarding() {
             <button className="btn btn-primary" type="button" onClick={finish}>Start CoreBloom</button>
           )}
         </div>
-      </div>
     </div>
   );
 }

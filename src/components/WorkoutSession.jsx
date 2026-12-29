@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { getExerciseById } from '../data/exercises.js';
-import { getSwap, suggestedLoad } from '../lib/workoutGenerator.js';
-import { addHistory, getActiveSession, getProfile, setActiveSession } from '../lib/appState.js';
+import { generateWorkout, getSwap, suggestedLoad } from '../lib/workoutGenerator.js';
+import { addHistory, getActiveSession, getHistory, getProfile, getReadiness, setActiveSession } from '../lib/appState.js';
 import { toDateKey } from '../lib/dates.js';
 import Figure from './Figure.jsx';
 
@@ -19,7 +19,7 @@ function flatten(workout, mode) {
 function setLabel(item) {
   const count = item.sets === 1 ? '1 set' : `${item.sets} sets`;
   if (item.reps) {
-    return `${count} of ${item.reps}`;
+    return `${count} of ${item.reps}${item.tracking === 'reps-each-side' ? ' each side' : ''}`;
   }
   if (item.seconds) {
     return `${count} of ${item.seconds}s`;
@@ -131,7 +131,13 @@ export default function WorkoutSession() {
     }
   };
 
+  const timedHold = Boolean(current.seconds);
+  const holdLocked = timedHold && session.restRemaining <= 0 && (session.workRemaining ?? workSecondsFor(current)) > 0;
+
   const logSet = () => {
+    if (holdLocked) {
+      return;
+    }
     const logs = { ...session.logs };
     const list = logs[current.exerciseId] ? logs[current.exerciseId].slice() : [];
     list.push({
@@ -214,17 +220,36 @@ export default function WorkoutSession() {
         <input className="range" type="range" min="0" max="10" value={session.kneeBefore} onChange={(e) => persist({ kneeBefore: Number(e.target.value) })} />
         <p><b>{session.kneeBefore}</b> / 10</p>
         {profile.dizzinessCare && <div className="banner">Stand up slowly, sip water, and breathe out as you lift.</div>}
+        {session.kneeBefore >= 4 && (
+          <div className="banner">Knee discomfort is elevated, so this session will stay lighter and swaps stay ready.</div>
+        )}
         <button
           className="btn btn-primary"
           type="button"
-          onClick={() => persist({
-            phase: 'work',
-            workRemaining: workSecondsFor(queue[0]),
-            restRemaining: 0,
-          })}
+          onClick={() => {
+            const readiness = { ...getReadiness(), kneePain: session.kneeBefore };
+            const workout = session.kneeBefore >= 4
+              ? generateWorkout({
+                date: session.workout.date,
+                profile: { ...profile, pelvicEase: readiness.pelvicEase || profile.pelvicEase },
+                readiness,
+                history: getHistory(),
+              })
+              : session.workout;
+            const nextQueue = flatten(workout, session.mode);
+            persist({
+              workout,
+              phase: 'work',
+              startedAt: Date.now(),
+              elapsedMs: 0,
+              workRemaining: workSecondsFor(nextQueue[0]),
+              restRemaining: 0,
+            });
+          }}
         >
           Start warmup
         </button>
+        <Link className="btn btn-ghost" to="/train" style={{ marginTop: 10, width: '100%' }}>Back to Train</Link>
       </div>
     );
   }
@@ -239,6 +264,7 @@ export default function WorkoutSession() {
           <p><b>{Object.values(session.logs || {}).reduce((sum, list) => sum + list.length, 0)}</b> {Object.values(session.logs || {}).reduce((sum, list) => sum + list.length, 0) === 1 ? 'set' : 'sets'} logged</p>
           <p className="muted">{Math.max(1, Math.round((session.elapsedMs || Date.now() - session.startedAt) / 60000))} min on the clock</p>
           <p className="muted">Knee before: {session.kneeBefore} / 10</p>
+          <p className="muted">The full set log is saved on Progress.</p>
         </article>
         <label className="field">
           Knee discomfort after
@@ -258,7 +284,7 @@ export default function WorkoutSession() {
   const clock = resting ? session.restRemaining : (timed ? workLeft : 0);
   const clockLabel = resting ? 'Rest' : timed ? 'Hold' : 'Set';
   const currentTarget = current.reps
-    ? `${current.reps} reps`
+    ? `${current.reps} reps${current.tracking === 'reps-each-side' ? ' each side' : ''}`
     : `${current.seconds} seconds`;
 
   return (
@@ -281,9 +307,13 @@ export default function WorkoutSession() {
             <div className="hero-clock">{resting || timed ? formatClock(clock) : currentTarget}</div>
             <p className="muted">Set {session.setIndex + 1} of {current.sets} · {currentTarget}</p>
             <p className="muted">{current.suggestedLoad}</p>
+            {resting && <p className="muted">Rest, then start this move.</p>}
           </div>
           {resting && (
             <button className="btn btn-ghost" type="button" onClick={() => persist({ restRemaining: 0 })}>Skip rest</button>
+          )}
+          {!resting && timed && workLeft > 0 && !session.paused && (
+            <button className="btn btn-ghost" type="button" onClick={() => persist({ workRemaining: 0 })}>Finish hold early</button>
           )}
         </article>
 
@@ -299,12 +329,12 @@ export default function WorkoutSession() {
               key={i}
               type="button"
               className={`set-btn ${i < session.setIndex ? 'done' : ''} ${i === session.setIndex ? 'now' : ''}`}
-              disabled={session.paused || i !== session.setIndex || resting}
+              disabled={session.paused || i !== session.setIndex || resting || holdLocked}
               onClick={() => { if (i === session.setIndex && !session.paused && !resting) logSet(); }}
             >
               Set {i + 1}
               <br />
-              {i < session.setIndex ? 'Done' : current.reps || `${current.seconds}s`}
+              {i < session.setIndex ? 'Done' : current.reps ? `${current.reps}${current.tracking === 'reps-each-side' ? '/side' : ''}` : `${current.seconds}s`}
             </button>
           ))}
         </div>
@@ -323,8 +353,8 @@ export default function WorkoutSession() {
       <div className="session-dock">
         <div className="btn-row">
           <Link className="btn btn-ghost" to={`/form/${current.exerciseId}`}>Form guide</Link>
-          <button className="btn btn-primary" type="button" onClick={logSet} disabled={session.paused || resting}>
-            {resting ? 'Rest before the next set' : timed ? 'Log hold and rest' : 'Log set and rest'}
+          <button className="btn btn-primary" type="button" onClick={logSet} disabled={session.paused || resting || holdLocked}>
+            {resting ? 'Resting' : holdLocked ? `Hold ${formatClock(workLeft)}` : timed ? 'Log hold and rest' : 'Log set and rest'}
           </button>
         </div>
         <div className="btn-row">

@@ -97,6 +97,7 @@ export default function Home() {
           <div>
             <div className="kicker">Today's food</div>
             <h2>Scaled to your targets</h2>
+            <p className="muted">{targets.calories} kcal target</p>
             <p className="muted">{plan.totals.calories} kcal planned</p>
             <p className="muted">{formatMacro(plan.totals.protein)} g protein</p>
           </div>
@@ -122,8 +123,8 @@ export default function Home() {
             <button key={n} type="button" className={`choice ${readiness.energy === n ? 'on' : ''}`} onClick={() => updateReady({ energy: n })}>{n}</button>
           ))}
         </div>
-        <label className="toggle">
-          <span>Knee discomfort today: {readiness.kneePain} / 10</span>
+        <label className="field" style={{ marginTop: 12 }}>
+          Knee discomfort today: {readiness.kneePain} / 10
           <input className="range" type="range" min="0" max="10" value={readiness.kneePain} onChange={(e) => updateReady({ kneePain: Number(e.target.value) })} />
         </label>
         <label className="toggle">

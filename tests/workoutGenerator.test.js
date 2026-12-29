@@ -159,7 +159,16 @@ describe('workout generator', () => {
       history: [],
     });
     const names = session.main.map((item) => item.name).join(' ');
-    expect(names).toMatch(/Hip Thrust|Romanian Deadlift|Barbell/);
+    expect(names).toMatch(/Barbell Romanian Deadlift/);
+    expect(names).toMatch(/Hip Thrust/);
+    session.main.forEach((item) => {
+      if (item.exerciseId === 'hip-thrust' || item.exerciseId === 'barbell-rdl') {
+        expect(item.suggestedLoad).toMatch(/barbell/);
+      }
+      if (item.exerciseId === 'box-squat' || item.exerciseId === 'dumbbell-low-step-up') {
+        expect(item.suggestedLoad).toMatch(/12 lb/);
+      }
+    });
     expect(session.estimatedMinutes).toBeGreaterThanOrEqual(40);
     expect(session.estimatedMinutes).toBeLessThanOrEqual(58);
     session.main.forEach((item) => {
@@ -178,6 +187,41 @@ describe('workout generator', () => {
     expect(session.cues.join(' ')).toMatch(/knee discomfort is elevated/i);
     session.main.forEach((item) => {
       expect(item.sets).toBe(3);
+    });
+  });
+
+  it('keeps easy-day cooldown holds from ballooning just to fill time', () => {
+    const session = generateWorkout({
+      date: '2026-12-31',
+      profile: { ...sampleProfile, programStartDate: '2026-12-29' },
+      readiness: { energy: 3 },
+      history: [],
+    });
+    expect(session.estimatedMinutes).toBeGreaterThanOrEqual(40);
+    session.cooldown.forEach((item) => {
+      expect(item.seconds).toBeLessThanOrEqual(45);
+    });
+    session.main.forEach((item) => {
+      expect(item.restSec).toBeLessThanOrEqual(55);
+    });
+    const deadBug = session.main.find((item) => item.exerciseId === 'dead-bug');
+    if (deadBug) {
+      expect(deadBug.restSec).toBeLessThanOrEqual(45);
+    }
+    const recovery = generateWorkout({
+      date: '2027-01-04',
+      profile: { ...sampleProfile, programStartDate: '2026-12-29' },
+      readiness: { energy: 3 },
+      history: [],
+    });
+    recovery.main.forEach((item) => {
+      const record = getExerciseById(item.exerciseId);
+      if ((record.muscles || []).includes('core') && !record.compound) {
+        expect(item.restSec).toBeLessThanOrEqual(45);
+      }
+      if (String(item.exerciseId).includes('carry')) {
+        expect(item.restSec).toBeLessThanOrEqual(50);
+      }
     });
   });
 

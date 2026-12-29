@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { WEEK_SPLIT, generateWorkout } from '../lib/workoutGenerator.js';
 import { consecutiveDateKeys, parseDateKey, splitIndexForDate, toDateKey } from '../lib/dates.js';
-import { getHistory, getProfile, getReadiness, setActiveSession } from '../lib/appState.js';
+import { getActiveSession, getHistory, getProfile, getReadiness, setActiveSession } from '../lib/appState.js';
 
 function MoveList({ title, items }) {
   return (
@@ -15,11 +15,10 @@ function MoveList({ title, items }) {
             <br />
             <span className="muted">
               {item.sets} {item.sets === 1 ? 'set' : 'sets'}
-              {item.reps ? ` of ${item.reps}` : ''}
+              {item.reps ? ` of ${item.reps}${item.tracking === 'reps-each-side' ? ' each side' : ''}` : ''}
               {item.seconds ? ` of ${item.seconds}s` : ''}
-              {' · '}
-              {item.suggestedLoad}
             </span>
+            <span className="muted load-line">{item.suggestedLoad}</span>
           </span>
           <Link className="btn btn-ghost" to={`/form/${item.exerciseId}`}>Form</Link>
         </div>
@@ -40,6 +39,7 @@ export default function Train() {
     history: getHistory(),
   }), [today, profile, readiness]);
   const [mode, setMode] = useState('full');
+  const active = getActiveSession();
 
   const start = () => {
     setActiveSession({
@@ -64,7 +64,7 @@ export default function Train() {
     <div className="page">
       <div className="kicker">Train</div>
       <h1>{workout.title}</h1>
-      <p className="muted">{Math.round(workout.estimatedMinutes)} minutes, including warmup and cooldown. Six main moves carry the session.</p>
+      <p className="muted">{Math.round(workout.estimatedMinutes)} minutes, including warmup and cooldown. {workout.main.length} main moves carry the session.</p>
 
       <div className="week-strip">
         {consecutiveDateKeys(today, 7).map((date) => {
@@ -86,14 +86,25 @@ export default function Train() {
         <label className="toggle"><span>Full session</span><input type="radio" checked={mode === 'full'} onChange={() => setMode('full')} /></label>
         <label className="toggle"><span>Block 1 only</span><input type="radio" checked={mode === 'block-1'} onChange={() => setMode('block-1')} /></label>
         <label className="toggle"><span>Block 2 only</span><input type="radio" checked={mode === 'block-2'} onChange={() => setMode('block-2')} /></label>
-        <button className="btn btn-primary" type="button" onClick={start} style={{ marginTop: 12 }}>Begin guided session</button>
+        {mode !== 'full' && (
+          <p className="muted">A split block is shorter than the full session. Use it when you need to pause and come back later.</p>
+        )}
+        {active ? (
+          <Link className="btn btn-primary" to="/session" style={{ marginTop: 12 }}>Resume session</Link>
+        ) : (
+          <button className="btn btn-primary" type="button" onClick={start} style={{ marginTop: 12 }}>Begin guided session</button>
+        )}
       </article>
 
       <MoveList title="Warmup" items={workout.warmup} />
       <MoveList title="Main moves" items={workout.main} />
       <MoveList title="Cooldown" items={workout.cooldown} />
 
-      <button className="btn btn-primary" type="button" onClick={start}>Begin guided session</button>
+      {active ? (
+        <Link className="btn btn-primary" to="/session">Resume session</Link>
+      ) : (
+        <button className="btn btn-primary" type="button" onClick={start}>Begin guided session</button>
+      )}
     </div>
   );
 }

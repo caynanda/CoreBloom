@@ -55,6 +55,16 @@ describe('nutrition', () => {
     });
   });
 
+  it('keeps every meal macro total aligned with the listed portions', async () => {
+    const { macrosFromIngredients } = await import('../src/lib/foodMacros.js');
+    MEALS.forEach((meal) => {
+      expect(meal.macros).toEqual(macrosFromIngredients(meal.ingredients));
+      meal.ingredients.forEach((ingredient) => {
+        expect(macrosFromIngredients([ingredient]).calories).toBeGreaterThanOrEqual(0);
+      });
+    });
+  });
+
   it('matches day totals to the sum of meal macros and 4/4/9 calories', () => {
     const meals = templateMeals();
     const totals = sumDayMacros(meals);
@@ -116,31 +126,63 @@ describe('nutrition', () => {
     const factor = 2 + 2 * 0.5;
     expect(groceryQuantity(list, 'banana', 'count')).toBe(2 * factor);
     expect(groceryQuantity(list, 'peanut butter', 'tablespoon')).toBe(2 * factor);
-    expect(groceryQuantity(list, 'rolled oats', 'cup')).toBe(0.75 * factor);
+    expect(groceryQuantity(list, 'rolled oats', 'cup')).toBe(0.5 * factor);
 
     const single = buildGroceryList([breakfast], { adultServings: 1, littleKidServings: 0 });
-    expect(groceryQuantity(single, 'rolled oats', 'cup')).toBe(0.75);
+    expect(groceryQuantity(single, 'rolled oats', 'cup')).toBe(0.5);
   });
 
   it('scales the daily template toward calorie and protein targets', async () => {
     const { buildScaledDayPlan } = await import('../src/lib/nutrition.js');
     const plan = buildScaledDayPlan({ profile: sampleProfile });
     const targets = calcTargets(sampleProfile);
+    const profiles = [
+      sampleProfile,
+      { ...sampleProfile, age: 42, heightCm: 160, weightKg: 62, activity: 'light' },
+      { ...sampleProfile, age: 30, heightCm: 170, weightKg: 80, activity: 'active' },
+    ];
+    profiles.forEach((profile) => {
+      const scaled = buildScaledDayPlan({ profile });
+      const profileTargets = calcTargets(profile);
+      expect(Math.abs(scaled.totals.calories - profileTargets.calories)).toBeLessThanOrEqual(15);
+      expect(Math.abs(scaled.totals.protein - profileTargets.protein)).toBeLessThanOrEqual(6);
+      expect(Math.abs(scaled.totals.carbs - profileTargets.carbs)).toBeLessThanOrEqual(14);
+      expect(Math.abs(scaled.totals.fat - profileTargets.fat)).toBeLessThanOrEqual(5);
+      const chicken = scaled.meals.dinner.ingredients.find((item) => item.name === 'chicken breast');
+      if (chicken) {
+        expect(chicken.quantity).toBeLessThanOrEqual(1);
+      }
+      const oats = scaled.meals.breakfast.ingredients.find((item) => item.name === 'rolled oats');
+      if (oats) {
+        expect(oats.quantity).toBeLessThanOrEqual(1.25);
+        expect(oats.quantity).toBeGreaterThanOrEqual(0.5);
+      }
+      const tortilla = scaled.meals.lunch.ingredients.find((item) => item.name === 'whole wheat tortilla');
+      if (tortilla) {
+        expect(tortilla.quantity).toBeGreaterThanOrEqual(1);
+      }
+      const mayo = scaled.meals.lunch.ingredients.find((item) => item.name === 'mayonnaise' && item.unit === 'teaspoon');
+      if (mayo) {
+        expect(mayo.quantity * 2).toBe(Math.round(mayo.quantity * 2));
+      }
+      Object.values(scaled.meals).forEach((meal) => {
+        const rice = meal.ingredients.find((item) => item.name === 'cooked rice');
+        if (rice) {
+          expect(rice.quantity).toBeLessThanOrEqual(1.25);
+        }
+      });
+      const topMeal = Math.max(...Object.values(scaled.meals).map((meal) => meal.macros.calories));
+      expect(topMeal / scaled.totals.calories).toBeLessThanOrEqual(0.34);
+      const lowMeal = Math.min(...Object.values(scaled.meals).map((meal) => meal.macros.calories));
+      expect(lowMeal / scaled.totals.calories).toBeGreaterThanOrEqual(0.15);
+    });
     expect(Math.abs(plan.totals.calories - targets.calories)).toBeLessThanOrEqual(15);
-    expect(Math.abs(plan.totals.protein - targets.protein)).toBeLessThanOrEqual(8);
-    expect(plan.meals.dinner.ingredients.find((item) => item.name === 'chicken breast').quantity).toBeLessThanOrEqual(1);
-    const topMeal = Math.max(...Object.values(plan.meals).map((meal) => meal.macros.calories));
-    expect(topMeal / plan.totals.calories).toBeLessThanOrEqual(0.45);
-    const breakfast = plan.meals.breakfast;
-    const base = getMealById(breakfast.id);
-    const ratios = breakfast.ingredients.map((ingredient, index) => (
-      ingredient.quantity / base.ingredients[index].quantity
-    ));
-    const actual = ratios.reduce((sum, value) => sum + value, 0) / ratios.length;
-    expect(breakfast.macros.protein).toBeCloseTo(base.macros.protein * actual, 1);
-    expect(breakfast.scale).toBeGreaterThan(0);
-    plan.meals.breakfast.ingredients.forEach((ingredient) => {
-      expect(ingredient.quantity).toBeGreaterThan(0);
+    expect(plan.meals.breakfast.scale).toBeGreaterThan(0);
+    Object.values(plan.meals).forEach((meal) => {
+      expect(Math.abs(meal.macros.calories - caloriesFromMacros(meal.macros))).toBeLessThanOrEqual(2);
+      meal.ingredients.forEach((ingredient) => {
+        expect(ingredient.quantity).toBeGreaterThan(0);
+      });
     });
   });
 
@@ -152,5 +194,13 @@ describe('nutrition', () => {
     expect(profile.sex).toBe('female');
     expect(profile.kneeFriendly).toBe(true);
     expect(profile.postpartumCore).toBe(true);
+  });
+
+  it('converts default stats into feet, inches, and pounds', async () => {
+    const { cmToFeetInches, kgToLb, feetInchesToCm, lbToKg } = await import('../src/lib/units.js');
+    expect(cmToFeetInches(165)).toEqual({ feet: 5, inches: 5 });
+    expect(kgToLb(75)).toBe(165);
+    expect(feetInchesToCm(5, 5)).toBe(165.1);
+    expect(lbToKg(165)).toBe(74.8);
   });
 });

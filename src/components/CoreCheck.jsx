@@ -15,15 +15,15 @@ export default function CoreCheck() {
         <svg viewBox="0 0 300 180" className="figure-stage" role="img" aria-label="Self-check illustration">
           <rect width="300" height="180" rx="18" fill="#F7F1E8" />
           <rect x="24" y="132" width="252" height="10" rx="3" fill="#C9D9C4" />
-          <ellipse cx="52" cy="108" rx="13" ry="14" fill="#3B2A24" />
-          <circle cx="54" cy="108" r="11" fill="#E2B089" />
-          <path d="M68 116 H150" stroke="#6F9B84" strokeWidth="18" strokeLinecap="round" />
-          <path d="M150 118 L188 86 L214 128" fill="none" stroke="#3A4540" strokeWidth="11" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M150 122 L176 128 L214 132" fill="none" stroke="#2C3531" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M108 112 L124 78" stroke="#E2B089" strokeWidth="7" strokeLinecap="round" />
-          <circle cx="128" cy="72" r="4.5" fill="#DB2777" />
-          <circle cx="140" cy="66" r="4.5" fill="#DB2777" />
-          <circle cx="152" cy="72" r="4.5" fill="#DB2777" />
+          <ellipse cx="48" cy="90" rx="13" ry="14" fill="#3B2A24" />
+          <circle cx="52" cy="92" r="11" fill="#E2B089" />
+          <path d="M66 108 L78 112 H156" stroke="#6F9B84" strokeWidth="18" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M156 116 L194 84 L220 126" fill="none" stroke="#3A4540" strokeWidth="11" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M156 120 L182 126 L220 130" fill="none" stroke="#2C3531" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M84 106 L120 76" stroke="#E2B089" strokeWidth="7" strokeLinecap="round" />
+          <circle cx="124" cy="74" r="4.5" fill="#DB2777" />
+          <circle cx="136" cy="68" r="4.5" fill="#DB2777" />
+          <circle cx="148" cy="74" r="4.5" fill="#DB2777" />
           <text x="150" y="164" textAnchor="middle" fontSize="12" fill="#6f655e">Lie down, knees bent, fingers on the midline</text>
         </svg>
         <ol className="list-plain">
