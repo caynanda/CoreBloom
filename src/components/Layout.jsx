@@ -42,7 +42,7 @@ export function TabBar() {
 export function Disclaimer() {
   return (
     <p className="disclaimer">
-      CoreBloom offers general fitness and nutrition guidance. Follow your doctor, especially for knee care, core recovery, and dizziness. Stop if pain, dizziness, or pressure feels unsafe.
+      CoreBloom offers general fitness and nutrition guidance. Stop if you feel pain, dizziness, or unusual pressure. Check with a clinician if you have a health condition.
     </p>
   );
 }

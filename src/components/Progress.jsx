@@ -21,7 +21,7 @@ export default function Progress() {
           <div className="kicker">{item.date}</div>
           <h2>{item.title}</h2>
           <p className="muted">
-            {item.minutes} min · {item.intensity} · knee {item.kneeBefore} to {item.kneeAfter}
+            {item.minutes} min · {item.intensity} · joints {item.kneeBefore} to {item.kneeAfter}
             {item.logs ? ` · ${Object.values(item.logs).reduce((sum, list) => sum + list.length, 0)} ${Object.values(item.logs).reduce((sum, list) => sum + list.length, 0) === 1 ? 'set' : 'sets'}` : ''}
           </p>
           {item.logs && (

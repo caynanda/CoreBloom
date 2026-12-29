@@ -62,9 +62,10 @@ export default function Profile() {
         <input id="bar" className="input" type="number" value={profile.weights.barbellLb} onChange={(e) => setProfile({ ...profile, weights: { ...profile.weights, barbellLb: Number(e.target.value) } })} />
         <p className="muted">The load the session should suggest for barbell lifts.</p>
       </div>
-      <label className="toggle"><span>Knee-friendly mode</span><input className="check" type="checkbox" checked={profile.kneeFriendly} onChange={(e) => setProfile({ ...profile, kneeFriendly: e.target.checked })} /></label>
-      <label className="toggle"><span>Postpartum core mode</span><input className="check" type="checkbox" checked={profile.postpartumCore} onChange={(e) => setProfile({ ...profile, postpartumCore: e.target.checked })} /></label>
-      <label className="toggle"><span>Dizziness precautions</span><input className="check" type="checkbox" checked={profile.dizzinessCare} onChange={(e) => setProfile({ ...profile, dizzinessCare: e.target.checked })} /></label>
+      <label className="toggle"><span>Knee-friendly workouts</span><input className="check" type="checkbox" checked={profile.kneeFriendly} onChange={(e) => setProfile({ ...profile, kneeFriendly: e.target.checked })} /></label>
+      <label className="toggle"><span>Gentler core workouts</span><input className="check" type="checkbox" checked={profile.postpartumCore} onChange={(e) => setProfile({ ...profile, postpartumCore: e.target.checked })} /></label>
+      <label className="toggle"><span>Stand-up reminders</span><input className="check" type="checkbox" checked={profile.dizzinessCare} onChange={(e) => setProfile({ ...profile, dizzinessCare: e.target.checked })} /></label>
+      <p className="muted">These options stay off unless you turn them on. Knee-friendly workouts skip high-impact and deep loaded knee bends. Gentler core workouts favor breathing and controlled core moves. Stand-up reminders suggest standing slowly.</p>
       {[
         ['dumbbells', 'Small dumbbells'],
         ['barbell', 'Barbell'],

@@ -192,8 +192,8 @@ describe('nutrition', () => {
     expect(profile.heightCm).toBe(165);
     expect(profile.weightKg).toBe(75);
     expect(profile.sex).toBe('female');
-    expect(profile.kneeFriendly).toBe(true);
-    expect(profile.postpartumCore).toBe(true);
+    expect(profile.kneeFriendly).toBe(false);
+    expect(profile.postpartumCore).toBe(false);
   });
 
   it('converts default stats into feet, inches, and pounds', async () => {

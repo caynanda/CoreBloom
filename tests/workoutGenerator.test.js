@@ -147,8 +147,8 @@ describe('workout generator', () => {
     });
     const text = session.cues.join(' ').toLowerCase();
     expect(text).toContain('stand slowly');
-    expect(text).toContain('hydrate');
-    expect(text).toContain('exhale');
+    expect(text).toContain('drink water');
+    expect(text).toContain('breathe out');
   });
 
   it('prefers loaded compound work on hard days when weights are available', () => {
@@ -184,7 +184,7 @@ describe('workout generator', () => {
       history: [],
     });
     expect(session.intensity).toBe('moderate');
-    expect(session.cues.join(' ')).toMatch(/knee discomfort is elevated/i);
+    expect(session.cues.join(' ')).toMatch(/joint comfort is lower today/i);
     session.main.forEach((item) => {
       expect(item.sets).toBe(3);
     });

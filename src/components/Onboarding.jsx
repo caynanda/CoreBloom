@@ -116,21 +116,22 @@ export default function Onboarding() {
 
         {step === 3 && (
           <section>
-            <h1>Training modes</h1>
+            <h1>Optional training settings</h1>
+            <p className="muted">Leave these off unless you want them. You can change them later.</p>
             <label className="toggle">
-              <span>Knee-friendly mode</span>
+              <span>Knee-friendly workouts</span>
               <input className="check" type="checkbox" checked={profile.kneeFriendly} onChange={(e) => setField('kneeFriendly', e.target.checked)} />
             </label>
             <label className="toggle">
-              <span>Postpartum core mode</span>
+              <span>Gentler core workouts</span>
               <input className="check" type="checkbox" checked={profile.postpartumCore} onChange={(e) => setField('postpartumCore', e.target.checked)} />
             </label>
             <label className="toggle">
-              <span>Dizziness precautions</span>
+              <span>Stand-up reminders</span>
               <input className="check" type="checkbox" checked={profile.dizzinessCare} onChange={(e) => setField('dizzinessCare', e.target.checked)} />
             </label>
             <div className="card" style={{ marginTop: 12 }}>
-              <p>Knee-friendly mode skips jumping, running, deep loaded squats and lunges, and twisting on a planted foot. Core mode starts with breathing, bracing, dead bugs, bird dogs, and Pallof presses.</p>
+              <p>Knee-friendly workouts skip jumping, running, deep loaded squats and lunges, and twisting on a planted foot. Gentler core workouts start with breathing, bracing, dead bugs, bird dogs, and Pallof presses. Stand-up reminders prompt a slower start to each session.</p>
             </div>
             <Disclaimer />
           </section>

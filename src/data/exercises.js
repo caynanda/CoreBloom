@@ -256,7 +256,7 @@ export const EXERCISES = [
     pose: 'goblet-squat',
     equipment: ['dumbbells'],
     muscles: ['quads', 'glutes'],
-    cues: ['Hold one dumbbell at the chest.', 'Sit only as low as the knees feel happy.', 'Keep the heels down.'],
+    cues: ['Hold one dumbbell at the chest.', 'Sit only as low as feels comfortable.', 'Keep the heels down.'],
     mistakes: ['Forcing a deep squat.', 'Letting the heels lift.'],
     compound: true,
     swaps: ['chair-squat', 'box-squat'],

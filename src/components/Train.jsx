@@ -82,7 +82,7 @@ export default function Train() {
 
       <article className="card">
         <h2>Session shape</h2>
-        <p>Warmup, two working blocks, then cooldown. You can split the day if a child needs you.</p>
+        <p>Warmup, two working blocks, then cooldown. Split the day if you need to stop and come back later.</p>
         <label className="toggle"><span>Full session</span><input type="radio" checked={mode === 'full'} onChange={() => setMode('full')} /></label>
         <label className="toggle"><span>Block 1 only</span><input type="radio" checked={mode === 'block-1'} onChange={() => setMode('block-1')} /></label>
         <label className="toggle"><span>Block 2 only</span><input type="radio" checked={mode === 'block-2'} onChange={() => setMode('block-2')} /></label>

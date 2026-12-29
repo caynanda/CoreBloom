@@ -108,25 +108,6 @@ export default function WorkoutSession() {
     timerKind: null,
   };
 
-  const advance = (logs) => {
-    if (session.setIndex + 1 < current.sets) {
-      persist({
-        logs,
-        setIndex: session.setIndex + 1,
-        ...clearTimer,
-      });
-    } else if (session.index + 1 < queue.length) {
-      persist({
-        logs,
-        index: session.index + 1,
-        setIndex: 0,
-        ...clearTimer,
-      });
-    } else {
-      persist({ logs, phase: 'done', ...clearTimer });
-    }
-  };
-
   const logSet = () => {
     const logs = { ...session.logs };
     const list = logs[current.exerciseId] ? logs[current.exerciseId].slice() : [];
@@ -137,7 +118,52 @@ export default function WorkoutSession() {
       load: current.suggestedLoad,
     });
     logs[current.exerciseId] = list;
-    advance(logs);
+    const trail = [...(session.logTrail || []), {
+      index: session.index,
+      setIndex: session.setIndex,
+      exerciseId: current.exerciseId,
+    }];
+    if (session.setIndex + 1 < current.sets) {
+      persist({
+        logs,
+        logTrail: trail,
+        setIndex: session.setIndex + 1,
+        ...clearTimer,
+      });
+    } else if (session.index + 1 < queue.length) {
+      persist({
+        logs,
+        logTrail: trail,
+        index: session.index + 1,
+        setIndex: 0,
+        ...clearTimer,
+      });
+    } else {
+      persist({ logs, logTrail: trail, phase: 'done', ...clearTimer });
+    }
+  };
+
+  const undoLastSet = () => {
+    const trail = session.logTrail || [];
+    const last = trail[trail.length - 1];
+    if (!last) {
+      return;
+    }
+    const logs = { ...session.logs };
+    const list = (logs[last.exerciseId] || []).slice(0, -1);
+    if (list.length) {
+      logs[last.exerciseId] = list;
+    } else {
+      delete logs[last.exerciseId];
+    }
+    persist({
+      logs,
+      logTrail: trail.slice(0, -1),
+      index: last.index,
+      setIndex: last.setIndex,
+      phase: 'work',
+      ...clearTimer,
+    });
   };
 
   const skipMove = () => {
@@ -209,13 +235,13 @@ export default function WorkoutSession() {
     return (
       <div className="page no-tabs session-gate">
         <div className="kicker">{session.workout.title}</div>
-        <h1>Knee check</h1>
-        <p className="muted">Rate knee discomfort before you start. This stays on your device.</p>
+        <h1>Joint check</h1>
+        <p className="muted">Rate joint comfort before you start. 0 is comfortable. This stays on your device.</p>
         <input className="range" type="range" min="0" max="10" value={session.kneeBefore} onChange={(e) => persist({ kneeBefore: Number(e.target.value) })} />
         <p><b>{session.kneeBefore}</b> / 10</p>
         {profile.dizzinessCare && <div className="banner">Stand up slowly, sip water, and breathe out as you lift.</div>}
         {session.kneeBefore >= 4 && (
-          <div className="banner">Knee discomfort is elevated, so this session will stay lighter and swaps stay ready.</div>
+          <div className="banner">Joint comfort is lower today, so this session will stay lighter and swaps stay ready.</div>
         )}
         <button
           className="btn btn-primary"
@@ -257,11 +283,14 @@ export default function WorkoutSession() {
         <article className="card">
           <p><b>{Object.values(session.logs || {}).reduce((sum, list) => sum + list.length, 0)}</b> {Object.values(session.logs || {}).reduce((sum, list) => sum + list.length, 0) === 1 ? 'set' : 'sets'} logged</p>
           <p className="muted">{Math.max(1, Math.round((session.elapsedMs || 0) / 60000))} min on the clock</p>
-          <p className="muted">Knee before: {session.kneeBefore} / 10</p>
+          <p className="muted">Joint comfort before: {session.kneeBefore} / 10</p>
           <p className="muted">The full set log is saved on Progress.</p>
         </article>
+        {(session.logTrail || []).length > 0 && (
+          <button className="btn btn-ghost" type="button" onClick={undoLastSet} style={{ width: '100%', marginBottom: 10 }}>Undo last set</button>
+        )}
         <label className="field">
-          Knee discomfort after
+          Joint comfort after
           <input className="range" type="range" min="0" max="10" value={kneeAfter} onChange={(e) => setKneeAfter(Number(e.target.value))} />
         </label>
         <p><b>{kneeAfter}</b> / 10</p>
@@ -298,7 +327,7 @@ export default function WorkoutSession() {
           <div>
             <div className="kicker">This set</div>
             <div className="hero-clock">{currentTarget}</div>
-            <p className="muted">Set {session.setIndex + 1} of {current.sets} · count on your own</p>
+            <p className="muted">Set {session.setIndex + 1} of {current.sets}. Finish the set, then tap Log set.</p>
             <p className="muted">{current.suggestedLoad}</p>
             <p className="muted">Session {formatClock(Math.round((session.elapsedMs || 0) / 1000))}</p>
           </div>
@@ -340,19 +369,16 @@ export default function WorkoutSession() {
           <p>{(current.cues || record?.cues || [])[0]}</p>
         </article>
 
-        <div className="set-row" style={{ gridTemplateColumns: `repeat(${Math.min(current.sets, 4)}, 1fr)` }}>
+        <div className="set-row" style={{ gridTemplateColumns: `repeat(${Math.min(current.sets, 4)}, 1fr)` }} aria-label="Set progress">
           {Array.from({ length: current.sets }).map((_, i) => (
-            <button
+            <div
               key={i}
-              type="button"
               className={`set-btn ${i < session.setIndex ? 'done' : ''} ${i === session.setIndex ? 'now' : ''}`}
-              disabled={session.paused || i !== session.setIndex}
-              onClick={() => { if (i === session.setIndex && !session.paused) logSet(); }}
             >
               Set {i + 1}
               <br />
-              {i < session.setIndex ? 'Done' : current.reps ? `${current.reps}${current.tracking === 'reps-each-side' ? '/side' : ''}` : `${current.seconds}s`}
-            </button>
+              {i < session.setIndex ? 'Logged' : current.reps ? `${current.reps}${current.tracking === 'reps-each-side' ? '/side' : ''}` : `${current.seconds}s`}
+            </div>
           ))}
         </div>
 
@@ -380,6 +406,9 @@ export default function WorkoutSession() {
             {timerOpen || timerActive ? 'Hide timer' : 'Timer'}
           </button>
         </div>
+        {(session.logTrail || []).length > 0 && (
+          <button className="btn btn-ghost skip-move" type="button" onClick={undoLastSet} disabled={session.paused}>Undo last set</button>
+        )}
         <button className="btn btn-ghost skip-move" type="button" onClick={skipMove} disabled={session.paused}>Skip move</button>
       </div>
     </div>

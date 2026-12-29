@@ -44,7 +44,7 @@ export default function CoreCheck() {
       <article className="card">
         <h2>Doming and when to regress</h2>
         <p>Doming or coning means the midline pushes up or out while you brace or lift. If you see that, make the move smaller: shorter lever, slower breath, or return to dead bug breathing.</p>
-        <p>Stay with breathing, bracing, bird dogs, dead bugs, and Pallof presses while postpartum core mode is on. Skip crunches and sit-ups in that mode.</p>
+        <p>Stay with breathing, bracing, bird dogs, dead bugs, and Pallof presses while gentler core workouts are on. Skip crunches and sit-ups in that mode.</p>
       </article>
       <Disclaimer />
     </div>

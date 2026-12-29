@@ -49,7 +49,7 @@ export const WEEK_SPLIT = [
   {
     day: 4,
     id: 'lower-quad-glute',
-    title: 'Knee-Friendly Lower Strength',
+    title: 'Lower Body Strength',
     intensity: 'moderate',
     focus: ['quads', 'glutes', 'calves'],
     kind: 'strength',
@@ -517,19 +517,19 @@ function sessionCues(profile, intensity, effort) {
     'Keep 2 to 3 reps in reserve on strength sets.',
   ];
   if (profile.kneeFriendly) {
-    cues.push('Knee-friendly mode: use a comfortable depth and skip jumping, running, and deep loaded lunges.');
+    cues.push('Knee-friendly workouts are on: use a comfortable depth and skip jumping, running, and deep loaded lunges.');
   }
   if (Number(profile.kneePain) >= 4) {
-    cues.push('Knee discomfort is elevated today, so the session stays lighter and swaps are ready.');
+    cues.push('Joint comfort is lower today, so the session stays lighter and swaps are ready.');
   }
   if (profile.postpartumCore) {
-    cues.push('Postpartum core mode: favor breathing, bracing, dead bugs, bird dogs, and Pallof presses.');
+    cues.push('Gentler core workouts are on: favor breathing, bracing, dead bugs, bird dogs, and Pallof presses.');
   }
   if (profile.dizzinessCare) {
-    cues.push('Dizziness precautions: stand slowly, hydrate between blocks, and exhale on effort.');
+    cues.push('Stand-up reminders are on: stand slowly, drink water between blocks, and breathe out as you lift.');
   }
   if (profile.pelvicEase) {
-    cues.push('Pelvic discomfort lighter option: reduce load, shorten range, and switch to the easier swap if needed.');
+    cues.push('The lighter core and hip option is on: reduce load, shorten range, and use the easier swap if needed.');
   }
   if (intensity === 'easy') {
     cues.push('This is a lighter day. Keep the pace conversational and finish feeling capable.');

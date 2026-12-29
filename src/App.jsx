@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { BrandMark, TabBar } from './components/Layout.jsx';
 import Onboarding from './components/Onboarding.jsx';
 import Home from './components/Home.jsx';
@@ -7,12 +7,16 @@ import Train from './components/Train.jsx';
 import WorkoutSession from './components/WorkoutSession.jsx';
 import FormGuide from './components/FormGuide.jsx';
 import Food from './components/Food.jsx';
-import Recipe from './components/Recipe.jsx';
 import Progress from './components/Progress.jsx';
 import Profile from './components/Profile.jsx';
 import CoreCheck from './components/CoreCheck.jsx';
 import ContactSheet from './components/ContactSheet.jsx';
 import { isOnboarded } from './lib/appState.js';
+
+function RecipeRedirect() {
+  const { mealId } = useParams();
+  return <Navigate to={`/food?recipe=${encodeURIComponent(mealId || '')}`} replace />;
+}
 
 export default function App() {
   const location = useLocation();
@@ -45,7 +49,7 @@ export default function App() {
           <Route path="/session" element={<WorkoutSession />} />
           <Route path="/form/:exerciseId" element={<FormGuide />} />
           <Route path="/food" element={<Food />} />
-          <Route path="/recipe/:mealId" element={<Recipe />} />
+          <Route path="/recipe/:mealId" element={<RecipeRedirect />} />
           <Route path="/progress" element={<Progress />} />
           <Route path="/you" element={<Profile />} />
           <Route path="/core-check" element={<CoreCheck />} />

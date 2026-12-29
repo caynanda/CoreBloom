@@ -3,12 +3,16 @@ import { buildScaledDayPlan } from './nutrition.js';
 import {
   STORAGE_KEYS,
   defaultProfile,
+  loadCustomFoods,
+  loadFavoriteFoods,
   loadFoodLog,
   loadHistory,
   loadMealPlan,
   loadProfile,
   loadSession,
   readJson,
+  saveCustomFoods,
+  saveFavoriteFoods,
   saveFoodLog,
   saveHistory,
   saveMealPlan,
@@ -16,6 +20,7 @@ import {
   saveSession,
   writeJson,
 } from './storage.js';
+import { normalizeFoodLog } from './foodLog.js';
 
 const ONBOARD_KEY = 'corebloom.onboarded';
 const READINESS_KEY = 'corebloom.readiness';
@@ -101,16 +106,16 @@ export function setActiveSession(session) {
 }
 
 export function getFoodLog() {
-  return loadFoodLog();
+  return normalizeFoodLog(loadFoodLog());
 }
 
 export function logFood(entry) {
   const log = getFoodLog();
-  const already = log.some((item) => item.date === entry.date && item.mealId && item.mealId === entry.mealId);
+  const already = entry.mealId && log.some((item) => item.date === entry.date && item.mealId === entry.mealId);
   if (already) {
     return log;
   }
-  log.push(entry);
+  log.push(normalizeFoodLog([entry])[0]);
   saveFoodLog(log);
   return log;
 }
@@ -121,9 +126,47 @@ export function unlogMeal(date, mealId) {
   return next;
 }
 
+export function updateFoodEntry(id, patch) {
+  const next = getFoodLog().map((item) => (item.id === id ? normalizeFoodLog([{ ...item, ...patch, id }])[0] : item));
+  saveFoodLog(next);
+  return next;
+}
+
+export function removeFoodEntry(id) {
+  const next = getFoodLog().filter((item) => item.id !== id);
+  saveFoodLog(next);
+  return next;
+}
+
 export function foodForDate(date = new Date()) {
   const key = toDateKey(date);
   return getFoodLog().filter((item) => item.date === key);
+}
+
+export function foodLogDates() {
+  return [...new Set(getFoodLog().map((item) => item.date).filter(Boolean))].sort();
+}
+
+export function getCustomFoods() {
+  return loadCustomFoods();
+}
+
+export function saveCustomFood(food) {
+  const foods = getCustomFoods().filter((item) => item.id !== food.id);
+  foods.push(food);
+  saveCustomFoods(foods);
+  return foods;
+}
+
+export function getFavoriteFoodIds() {
+  return loadFavoriteFoods();
+}
+
+export function toggleFavoriteFood(foodId) {
+  const current = getFavoriteFoodIds();
+  const next = current.includes(foodId) ? current.filter((id) => id !== foodId) : [...current, foodId];
+  saveFavoriteFoods(next);
+  return next;
 }
 
 export function streakFromHistory(history = getHistory()) {

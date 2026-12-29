@@ -9,6 +9,8 @@ export const STORAGE_KEYS = {
   foodLog: 'corebloom.foodLog',
   mealPlan: 'corebloom.mealPlan',
   settings: 'corebloom.settings',
+  customFoods: 'corebloom.customFoods',
+  favoriteFoods: 'corebloom.favoriteFoods',
 };
 
 function canUseStorage() {
@@ -66,9 +68,9 @@ export function defaultProfile() {
     weightKg: 75,
     sex: 'female',
     activity: 'moderate',
-    kneeFriendly: true,
-    postpartumCore: true,
-    dizzinessCare: true,
+    kneeFriendly: false,
+    postpartumCore: false,
+    dizzinessCare: false,
     pelvicEase: false,
     equipment: {
       dumbbells: true,
@@ -146,6 +148,24 @@ export function loadMealPlan() {
 
 export function saveMealPlan(mealPlan) {
   return writeJson(STORAGE_KEYS.mealPlan, mealPlan);
+}
+
+export function loadCustomFoods() {
+  const stored = readJson(STORAGE_KEYS.customFoods, []);
+  return Array.isArray(stored) ? stored : [];
+}
+
+export function saveCustomFoods(foods) {
+  return writeJson(STORAGE_KEYS.customFoods, Array.isArray(foods) ? foods : []);
+}
+
+export function loadFavoriteFoods() {
+  const stored = readJson(STORAGE_KEYS.favoriteFoods, []);
+  return Array.isArray(stored) ? stored : [];
+}
+
+export function saveFavoriteFoods(ids) {
+  return writeJson(STORAGE_KEYS.favoriteFoods, Array.isArray(ids) ? ids : []);
 }
 
 export function loadSettings() {

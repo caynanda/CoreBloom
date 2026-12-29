@@ -8,10 +8,10 @@ All personal stats stay on the device. There is no account and no backend.
 
 - Onboarding for age, height, weight, equipment, and training modes
 - Deterministic daily workout generator with a 7-day rotating split
-- Knee-friendly mode, postpartum core mode, dizziness precautions, and a lighter pelvic-comfort option
-- Guided sessions with immediate set logging, an optional timer, pause and resume, block splits, and one-tap swaps
+- Optional knee-friendly workouts, gentler core workouts, stand-up reminders, and a lighter core and hip option
+- Guided sessions with one set-logging control, undo, an optional timer, pause and resume, block splits, and one-tap swaps
 - Animated form guides for every exercise
-- Repeatable daily meal template, swaps, food logging, household recipe amounts, and a matching grocery list
+- Repeatable daily meal template, swaps, inline recipes, a food log, extras logging, household recipe amounts, and a matching grocery list
 - Progress history and streaks
 - Installable PWA
 
@@ -26,7 +26,7 @@ npm run build
 
 ## Guidance note
 
-CoreBloom offers general fitness and nutrition guidance. Follow your doctor, especially for knee care, core recovery, and dizziness.
+CoreBloom offers general fitness and nutrition guidance. Stop if you feel pain, dizziness, or unusual pressure. Check with a clinician if you have a health condition.
 
 ## Design notes
 

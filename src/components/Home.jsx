@@ -96,7 +96,7 @@ export default function Home() {
         <div className="food-summary">
           <div>
             <div className="kicker">Today's food</div>
-            <h2>Scaled to your targets</h2>
+            <h2>Daily targets</h2>
             <p className="muted">{targets.calories} kcal target</p>
             <p className="muted">{plan.totals.calories} kcal planned</p>
             <p className="muted">{formatMacro(plan.totals.protein)} g protein</p>
@@ -112,7 +112,7 @@ export default function Home() {
             <span className="pill">{plan.meals[slot].macros.calories} kcal</span>
           </div>
         ))}
-        <Link className="btn btn-mint" to="/food" style={{ marginTop: 12 }}>Open today's meals</Link>
+        <Link className="btn btn-mint" to="/food" style={{ marginTop: 12 }}>Open meals and food log</Link>
       </article>
 
       <article className="card">
@@ -124,11 +124,11 @@ export default function Home() {
           ))}
         </div>
         <label className="field" style={{ marginTop: 12 }}>
-          Knee discomfort today: {readiness.kneePain} / 10
+          Joint comfort today: {readiness.kneePain} / 10
           <input className="range" type="range" min="0" max="10" value={readiness.kneePain} onChange={(e) => updateReady({ kneePain: Number(e.target.value) })} />
         </label>
         <label className="toggle">
-          <span>Use the lighter pelvic-comfort option</span>
+          <span>Use a lighter core and hip option today</span>
           <input className="check" type="checkbox" checked={Boolean(readiness.pelvicEase)} onChange={(e) => updateReady({ pelvicEase: e.target.checked })} />
         </label>
       </article>
@@ -136,8 +136,8 @@ export default function Home() {
       {profile.postpartumCore && (
         <article className="card">
           <div className="kicker">Core check</div>
-          <h2>Midline self-check</h2>
-          <p className="muted">A short illustrated check for abdominal separation, plus what doming means.</p>
+          <h2>Core self-check</h2>
+          <p className="muted">A short illustrated check of the abdominal midline, plus what doming means.</p>
           <Link className="btn btn-ghost" to="/core-check">Open the self-check</Link>
         </article>
       )}
