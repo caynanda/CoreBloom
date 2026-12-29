@@ -2,19 +2,13 @@ import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { Apple, BarChart3, Dumbbell, Home, User } from 'lucide-react';
 
-export function BrandMark() {
+export function BrandMark({ size = 'header' }) {
   return (
-    <svg width="28" height="28" viewBox="0 0 36 36" aria-hidden="true">
-      <circle cx="18" cy="18" r="5" fill="#7dbea4" />
-      <ellipse cx="18" cy="8" rx="5" ry="7" fill="#e86b8a" />
-      <ellipse cx="18" cy="28" rx="5" ry="7" fill="#e86b8a" />
-      <ellipse cx="8" cy="18" rx="7" ry="5" fill="#f0a0b4" />
-      <ellipse cx="28" cy="18" rx="7" ry="5" fill="#f0a0b4" />
-      <ellipse cx="11" cy="11" rx="5" ry="6" transform="rotate(-40 11 11)" fill="#e86b8a" />
-      <ellipse cx="25" cy="11" rx="5" ry="6" transform="rotate(40 25 11)" fill="#e86b8a" />
-      <ellipse cx="11" cy="25" rx="5" ry="6" transform="rotate(40 11 25)" fill="#f0a0b4" />
-      <ellipse cx="25" cy="25" rx="5" ry="6" transform="rotate(-40 25 25)" fill="#f0a0b4" />
-    </svg>
+    <img
+      className={`brand-logo brand-logo-${size}`}
+      src="/CoreBloom-logo.png"
+      alt="CoreBloom"
+    />
   );
 }
 

@@ -72,7 +72,8 @@ button, input, select, textarea {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 14px 16px 8px;
+  padding: 10px 16px 6px;
+  background: var(--cream);
 }
 
 .brand {
@@ -84,6 +85,23 @@ button, input, select, textarea {
 }
 
 .brand span { color: var(--blossom); }
+
+.brand-logo {
+  display: block;
+  object-fit: contain;
+  object-position: center;
+  background: transparent;
+}
+
+.brand-logo-header {
+  width: auto;
+  height: 58px;
+}
+
+.brand-logo-hero {
+  width: min(220px, 72vw);
+  height: auto;
+}
 
 .hello h1, .page h1 {
   margin: 0 0 6px;
@@ -126,7 +144,11 @@ button, input, select, textarea {
 .btn-primary { background: var(--blossom); color: white; width: 100%; }
 .btn-mint { background: var(--mint); color: var(--ink); width: 100%; }
 .btn-ghost { background: #f3ebe1; color: var(--ink); }
-.btn-row { display: grid; grid-template-columns: 1fr 1.3fr; gap: 10px; margin-top: 12px; }
+.btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+
+.btn, .set-btn, .tab {
+  white-space: nowrap;
+}
 
 .chip-row, .meta, .portion-row {
   display: flex;
@@ -244,31 +266,6 @@ button, input, select, textarea {
 .week-day.easy { background: var(--mint); }
 
 .figure-stage { width: 100%; height: auto; display: block; border-radius: 18px; }
-
-.licensed-figure {
-  background: #fff;
-  border-radius: 18px;
-  padding: 8px;
-  text-align: center;
-}
-.licensed-figure img {
-  width: 100%;
-  height: 210px;
-  object-fit: contain;
-}
-.licensed-figure span {
-  display: block;
-  margin-top: 4px;
-  font-size: 11px;
-  color: var(--muted);
-  font-weight: 700;
-}
-
-.pose-pair {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
 
 .progress-track {
   height: 8px;
@@ -467,18 +464,6 @@ button, input, select, textarea {
   margin-bottom: 4px;
 }
 
-.session-body .figure-stage {
-  max-height: 156px;
-  width: auto;
-  margin: 0 auto;
-}
-
-.recipe-art .figure-stage {
-  max-height: 118px;
-  width: auto;
-  margin: 0 auto;
-}
-
 .recipe-page h1 {
   font-size: 24px;
   margin-bottom: 8px;
@@ -498,8 +483,15 @@ button, input, select, textarea {
   padding-bottom: 12px;
 }
 
-.food-card .btn-row {
+.food-card .btn-row,
+.food-actions {
   margin-top: 8px;
+  grid-template-columns: 1fr 1fr;
+}
+
+.food-actions .btn {
+  width: 100%;
+  padding: 0 10px;
 }
 
 .macro-grid {
@@ -543,16 +535,8 @@ button, input, select, textarea {
   color: var(--muted);
 }
 
-.session-body .licensed-figure img {
-  height: 148px;
-}
-
-.session-body .licensed-figure {
-  padding: 4px;
-}
-
 .session-body {
-  padding: 0 16px 16px;
+  padding: 0 16px 24px;
   flex: 1;
   overflow: auto;
 }
@@ -585,6 +569,106 @@ button, input, select, textarea {
   margin-top: 8px;
 }
 
+.session-dock .skip-move {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.exercise-anim {
+  margin: 0;
+  background: #fff;
+  border-radius: 18px;
+  overflow: hidden;
+}
+
+.exercise-anim img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 280px;
+  object-fit: contain;
+  background: #fff;
+}
+
+.exercise-anim.is-compact img {
+  max-height: 168px;
+}
+
+.exercise-anim figcaption,
+.credit-line {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+  padding: 8px 4px 0;
+}
+
+.credit-line a,
+.card a:not(.btn) {
+  color: var(--blossom);
+}
+
+.card a.btn-primary,
+a.btn-primary {
+  color: #ffffff;
+}
+
+.household-picker {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 8px 0 10px;
+}
+
+.stepper {
+  background: #f7f1e8;
+  border-radius: 16px;
+  padding: 10px;
+}
+
+.stepper span {
+  display: block;
+  font-size: 13px;
+  font-weight: 800;
+  margin-bottom: 6px;
+}
+
+.stepper-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.stepper-btn {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 14px;
+  background: #fffdf9;
+  font-size: 22px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.stepper-btn:disabled {
+  opacity: 0.4;
+}
+
+.timer-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.timer-presets .btn {
+  width: auto;
+  flex: 1 1 42%;
+}
+
+.optional-timer .hero-clock {
+  margin: 4px 0;
+}
+
 .week-day { font-size: 10px; padding: 8px 2px; }
 
 .contact-sheet {
@@ -600,12 +684,3 @@ button, input, select, textarea {
   margin-bottom: 14px;
 }
 
-.contact-pair {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-
-@media (max-width: 420px) {
-  .pose-pair { grid-template-columns: 1fr; }
-}

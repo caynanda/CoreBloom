@@ -36,8 +36,7 @@ export default function Onboarding() {
   return (
     <div className="page no-tabs onboard-page">
         <div className="brand" style={{ marginBottom: 16 }}>
-          <BrandMark />
-          Core<span>Bloom</span>
+          <BrandMark size="hero" />
         </div>
 
         {step === 0 && (

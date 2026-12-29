@@ -96,7 +96,9 @@ export default function Profile() {
       {saved && <p className="banner" style={{ marginTop: 12 }}>Saved.</p>}
       <article className="card" style={{ marginTop: 16 }}>
         <h2>Image credits</h2>
-        <p className="muted">Glute bridge drawings are from Everkinetic by Greg Priday, CC BY-SA 4.0. Other form figures are original CoreBloom drawings.</p>
+        <p className="muted">Exercise animations are from the Open Exercises Dataset by Laurent Wu, licensed under CC BY 4.0. Where the library has no exact animation, the form guide labels the nearest match.</p>
+        <p className="muted"><a href="https://github.com/laurentwu/open-exercises-dataset">github.com/laurentwu/open-exercises-dataset</a></p>
+        <p className="muted"><a href="https://creativecommons.org/licenses/by/4.0/">creativecommons.org/licenses/by/4.0</a></p>
       </article>
       <div style={{ marginTop: 16 }}><Disclaimer /></div>
     </div>

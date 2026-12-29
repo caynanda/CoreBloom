@@ -4,7 +4,7 @@ import { getExerciseById } from '../data/exercises.js';
 import { generateWorkout, getSwap, suggestedLoad } from '../lib/workoutGenerator.js';
 import { addHistory, getActiveSession, getHistory, getProfile, getReadiness, setActiveSession } from '../lib/appState.js';
 import { toDateKey } from '../lib/dates.js';
-import Figure from './Figure.jsx';
+import ExerciseAnimation from './ExerciseAnimation.jsx';
 
 function flatten(workout, mode) {
   if (mode === 'block-1') {
@@ -51,15 +51,12 @@ function phaseInfo(session, queue) {
   return { label: 'Cooldown', current: session.index - warmupCount - mainCount + 1, total: coolTotal };
 }
 
-function workSecondsFor(item) {
-  return item?.seconds ? Number(item.seconds) : 0;
-}
-
 export default function WorkoutSession() {
   const navigate = useNavigate();
   const profile = getProfile();
   const [session, setSession] = useState(getActiveSession());
   const [kneeAfter, setKneeAfter] = useState(session?.kneeAfter ?? 0);
+  const [timerOpen, setTimerOpen] = useState(false);
 
   const queue = useMemo(() => (session ? flatten(session.workout, session.mode) : []), [session]);
   const current = queue[session?.index || 0];
@@ -75,18 +72,14 @@ export default function WorkoutSession() {
         if (!prev || prev.paused || prev.phase !== 'work') {
           return prev;
         }
-        const item = flatten(prev.workout, prev.mode)[prev.index];
+        const timerRunning = Boolean(prev.timerRunning) && (prev.timerRemaining || 0) > 0;
+        const nextRemaining = timerRunning ? Math.max(0, (prev.timerRemaining || 0) - 1) : (prev.timerRemaining || 0);
         const nextSession = {
           ...prev,
-          elapsedMs: Date.now() - prev.startedAt,
-          restRemaining: prev.restRemaining > 0 ? prev.restRemaining - 1 : 0,
-          workRemaining: prev.restRemaining > 0
-            ? prev.workRemaining
-            : (prev.workRemaining > 0 ? prev.workRemaining - 1 : 0),
+          elapsedMs: (prev.elapsedMs || 0) + 1000,
+          timerRemaining: nextRemaining,
+          timerRunning: timerRunning && nextRemaining > 0,
         };
-        if (!item?.seconds) {
-          nextSession.workRemaining = 0;
-        }
         setActiveSession(nextSession);
         return nextSession;
       });
@@ -109,35 +102,32 @@ export default function WorkoutSession() {
     setActiveSession(nextSession);
   };
 
+  const clearTimer = {
+    timerRunning: false,
+    timerRemaining: 0,
+    timerKind: null,
+  };
+
   const advance = (logs) => {
     if (session.setIndex + 1 < current.sets) {
       persist({
         logs,
         setIndex: session.setIndex + 1,
-        restRemaining: current.restSec || 45,
-        workRemaining: workSecondsFor(current),
+        ...clearTimer,
       });
     } else if (session.index + 1 < queue.length) {
-      const upcoming = queue[session.index + 1];
       persist({
         logs,
         index: session.index + 1,
         setIndex: 0,
-        restRemaining: current.restSec || 20,
-        workRemaining: workSecondsFor(upcoming),
+        ...clearTimer,
       });
     } else {
-      persist({ logs, phase: 'done', restRemaining: 0, workRemaining: 0 });
+      persist({ logs, phase: 'done', ...clearTimer });
     }
   };
 
-  const timedHold = Boolean(current.seconds);
-  const holdLocked = timedHold && session.restRemaining <= 0 && (session.workRemaining ?? workSecondsFor(current)) > 0;
-
   const logSet = () => {
-    if (holdLocked) {
-      return;
-    }
     const logs = { ...session.logs };
     const list = logs[current.exerciseId] ? logs[current.exerciseId].slice() : [];
     list.push({
@@ -152,15 +142,13 @@ export default function WorkoutSession() {
 
   const skipMove = () => {
     if (session.index + 1 < queue.length) {
-      const upcoming = queue[session.index + 1];
       persist({
         index: session.index + 1,
         setIndex: 0,
-        restRemaining: 0,
-        workRemaining: workSecondsFor(upcoming),
+        ...clearTimer,
       });
     } else {
-      persist({ phase: 'done' });
+      persist({ phase: 'done', ...clearTimer });
     }
   };
 
@@ -191,10 +179,16 @@ export default function WorkoutSession() {
     workout.main = replace(workout.main);
     workout.cooldown = replace(workout.cooldown);
     workout.blocks = workout.blocks.map((block) => ({ ...block, exercises: replace(block.exercises) }));
+    persist({ workout, ...clearTimer });
+  };
+
+  const startTimer = (kind, seconds) => {
     persist({
-      workout,
-      workRemaining: swap.tracking === 'seconds' ? (current.seconds || 40) : 0,
+      timerKind: kind,
+      timerRemaining: seconds,
+      timerRunning: true,
     });
+    setTimerOpen(true);
   };
 
   const finish = () => {
@@ -236,14 +230,14 @@ export default function WorkoutSession() {
                 history: getHistory(),
               })
               : session.workout;
-            const nextQueue = flatten(workout, session.mode);
             persist({
               workout,
               phase: 'work',
               startedAt: Date.now(),
               elapsedMs: 0,
-              workRemaining: workSecondsFor(nextQueue[0]),
-              restRemaining: 0,
+              timerRemaining: 0,
+              timerRunning: false,
+              timerKind: null,
             });
           }}
         >
@@ -262,7 +256,7 @@ export default function WorkoutSession() {
         <p>Nice work. You stopped short of grinding failure, which is the point.</p>
         <article className="card">
           <p><b>{Object.values(session.logs || {}).reduce((sum, list) => sum + list.length, 0)}</b> {Object.values(session.logs || {}).reduce((sum, list) => sum + list.length, 0) === 1 ? 'set' : 'sets'} logged</p>
-          <p className="muted">{Math.max(1, Math.round((session.elapsedMs || Date.now() - session.startedAt) / 60000))} min on the clock</p>
+          <p className="muted">{Math.max(1, Math.round((session.elapsedMs || 0) / 60000))} min on the clock</p>
           <p className="muted">Knee before: {session.kneeBefore} / 10</p>
           <p className="muted">The full set log is saved on Progress.</p>
         </article>
@@ -278,14 +272,13 @@ export default function WorkoutSession() {
 
   const progress = ((session.index + session.setIndex / Math.max(1, current.sets)) / queue.length) * 100;
   const phase = phaseInfo(session, queue);
-  const resting = session.restRemaining > 0;
   const timed = Boolean(current.seconds);
-  const workLeft = session.workRemaining ?? workSecondsFor(current);
-  const clock = resting ? session.restRemaining : (timed ? workLeft : 0);
-  const clockLabel = resting ? 'Rest' : timed ? 'Hold' : 'Set';
   const currentTarget = current.reps
     ? `${current.reps} reps${current.tracking === 'reps-each-side' ? ' each side' : ''}`
     : `${current.seconds} seconds`;
+  const timerActive = Boolean(session.timerRunning) || (session.timerRemaining || 0) > 0;
+  const holdSeconds = current.seconds || 40;
+  const restSeconds = current.restSec || 45;
 
   return (
     <div className={`session-shell ${session.paused ? 'is-paused' : ''}`}>
@@ -303,22 +296,46 @@ export default function WorkoutSession() {
 
         <article className="card timer-hero">
           <div>
-            <div className="kicker">{clockLabel}</div>
-            <div className="hero-clock">{resting || timed ? formatClock(clock) : currentTarget}</div>
-            <p className="muted">Set {session.setIndex + 1} of {current.sets} · {currentTarget}</p>
+            <div className="kicker">This set</div>
+            <div className="hero-clock">{currentTarget}</div>
+            <p className="muted">Set {session.setIndex + 1} of {current.sets} · count on your own</p>
             <p className="muted">{current.suggestedLoad}</p>
-            {resting && <p className="muted">Rest, then start this move.</p>}
+            <p className="muted">Session {formatClock(Math.round((session.elapsedMs || 0) / 1000))}</p>
           </div>
-          {resting && (
-            <button className="btn btn-ghost" type="button" onClick={() => persist({ restRemaining: 0 })}>Skip rest</button>
-          )}
-          {!resting && timed && workLeft > 0 && !session.paused && (
-            <button className="btn btn-ghost" type="button" onClick={() => persist({ workRemaining: 0 })}>Finish hold early</button>
-          )}
         </article>
 
+        {(timerOpen || timerActive) && (
+          <article className="card optional-timer">
+            <div className="kicker">Optional timer</div>
+            {timerActive ? (
+              <>
+                <div className="hero-clock">{formatClock(session.timerRemaining || 0)}</div>
+                <p className="muted">{session.timerKind === 'hold' ? 'Hold timer' : 'Rest timer'}. Logging is still available.</p>
+                <div className="btn-row">
+                  <button className="btn btn-ghost" type="button" onClick={() => persist({ timerRunning: !session.timerRunning })} disabled={session.paused || !(session.timerRemaining > 0)}>
+                    {session.timerRunning ? 'Pause timer' : 'Resume timer'}
+                  </button>
+                  <button className="btn btn-ghost" type="button" onClick={() => persist(clearTimer)}>Stop timer</button>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="muted">Start a timer only if you want one. Logging a set does not start it.</p>
+                <div className="timer-presets">
+                  <button className="btn btn-ghost" type="button" onClick={() => startTimer('rest', 30)} disabled={session.paused}>Rest 30s</button>
+                  <button className="btn btn-ghost" type="button" onClick={() => startTimer('rest', restSeconds)} disabled={session.paused}>Rest {restSeconds}s</button>
+                  <button className="btn btn-ghost" type="button" onClick={() => startTimer('rest', 60)} disabled={session.paused}>Rest 60s</button>
+                  {timed && (
+                    <button className="btn btn-ghost" type="button" onClick={() => startTimer('hold', holdSeconds)} disabled={session.paused}>Hold {holdSeconds}s</button>
+                  )}
+                </div>
+              </>
+            )}
+          </article>
+        )}
+
         <article className="card">
-          <Figure poseKey={current.pose || record?.pose} exerciseId={current.exerciseId} label={current.name} />
+          <ExerciseAnimation exerciseId={current.exerciseId} label={current.name} compact profile={profile} />
           <h1>{current.name}</h1>
           <p>{(current.cues || record?.cues || [])[0]}</p>
         </article>
@@ -329,8 +346,8 @@ export default function WorkoutSession() {
               key={i}
               type="button"
               className={`set-btn ${i < session.setIndex ? 'done' : ''} ${i === session.setIndex ? 'now' : ''}`}
-              disabled={session.paused || i !== session.setIndex || resting || holdLocked}
-              onClick={() => { if (i === session.setIndex && !session.paused && !resting) logSet(); }}
+              disabled={session.paused || i !== session.setIndex}
+              onClick={() => { if (i === session.setIndex && !session.paused) logSet(); }}
             >
               Set {i + 1}
               <br />
@@ -353,14 +370,17 @@ export default function WorkoutSession() {
       <div className="session-dock">
         <div className="btn-row">
           <Link className="btn btn-ghost" to={`/form/${current.exerciseId}`}>Form guide</Link>
-          <button className="btn btn-primary" type="button" onClick={logSet} disabled={session.paused || resting || holdLocked}>
-            {resting ? 'Resting' : holdLocked ? `Hold ${formatClock(workLeft)}` : timed ? 'Log hold and rest' : 'Log set and rest'}
+          <button className="btn btn-primary" type="button" onClick={logSet} disabled={session.paused}>
+            {timed ? 'Log hold' : 'Log set'}
           </button>
         </div>
         <div className="btn-row">
           <button className="btn btn-mint" type="button" onClick={swapMove} disabled={session.paused}>Swap move</button>
-          <button className="btn btn-ghost" type="button" onClick={skipMove} disabled={session.paused}>Skip move</button>
+          <button className="btn btn-ghost" type="button" onClick={() => setTimerOpen((open) => !open)} disabled={session.paused}>
+            {timerOpen || timerActive ? 'Hide timer' : 'Timer'}
+          </button>
         </div>
+        <button className="btn btn-ghost skip-move" type="button" onClick={skipMove} disabled={session.paused}>Skip move</button>
       </div>
     </div>
   );

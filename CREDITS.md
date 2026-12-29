@@ -1,14 +1,19 @@
 # Credits
 
-## Exercise illustrations
+## Exercise animations
 
-Some form guides use drawings from Everkinetic by Greg Priday, licensed under Creative Commons Attribution-ShareAlike 4.0.
+Form guides use looping animations from the Open Exercises Dataset by Laurent Wu, licensed under Creative Commons Attribution 4.0.
 
-- Source: https://github.com/everkinetic/data
-- License text: `public/licenses/everkinetic-CC-BY-SA-4.0.txt`
-- Used for: glute bridge, where the full body and the named move are visible
+- Source: https://github.com/laurentwu/open-exercises-dataset
+- License: https://creativecommons.org/licenses/by/4.0/
+- License text: `public/licenses/open-exercises-CC-BY-4.0.txt`
+- Changes: the animations are bundled in the app as WebP files and are not hotlinked. Where the library has no exact animation for a CoreBloom move, the form guide labels the nearest match.
 
-Side plank drawings from the same set were reviewed and not used, because the start and end frames were too similar to teach the hold. The other form figures are original CoreBloom drawings.
+ExerciseDB and similar paid GIF APIs were reviewed and not used. Their terms restrict caching and redistribution of the animation files.
+
+## Recipe images
+
+Recipes do not show photos or illustrations. A consistent set of accurate, reusable photos for every CoreBloom recipe was not available, so the recipe screens use the ingredient list and steps only.
 
 ## Images not used
 

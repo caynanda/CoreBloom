@@ -34,7 +34,7 @@ export default function App() {
     <div className="app-shell">
       {onboarded && !location.pathname.startsWith('/session') && (
         <header className="topbar">
-          <div className="brand"><BrandMark /> Core<span>Bloom</span></div>
+          <div className="brand"><BrandMark /></div>
         </header>
       )}
       <main className="app-main" ref={mainRef}>

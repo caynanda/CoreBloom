@@ -9,9 +9,9 @@ All personal stats stay on the device. There is no account and no backend.
 - Onboarding for age, height, weight, equipment, and training modes
 - Deterministic daily workout generator with a 7-day rotating split
 - Knee-friendly mode, postpartum core mode, dizziness precautions, and a lighter pelvic-comfort option
-- Guided sessions with set logging, rest timer, pause and resume, block splits, and one-tap swaps
-- Illustrated start and end form guides for every exercise
-- Repeatable daily meal template, swaps, food logging, recipes, and a household grocery list
+- Guided sessions with immediate set logging, an optional timer, pause and resume, block splits, and one-tap swaps
+- Animated form guides for every exercise
+- Repeatable daily meal template, swaps, food logging, household recipe amounts, and a matching grocery list
 - Progress history and streaks
 - Installable PWA
 
@@ -30,4 +30,4 @@ CoreBloom offers general fitness and nutrition guidance. Follow your doctor, esp
 
 ## Design notes
 
-The current interface uses the Bloom direction: warm CoreBloom color, bottom tabs, and large tap targets. Form guides use original illustrated figures, plus Everkinetic glute bridge drawings licensed under CC BY-SA 4.0. See CREDITS.md.
+The current interface uses the Bloom direction: warm CoreBloom color, bottom tabs, and large tap targets. Form guides use bundled animations from the Open Exercises Dataset, CC BY 4.0. See CREDITS.md.

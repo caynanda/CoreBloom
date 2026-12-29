@@ -2,8 +2,8 @@
  * Aggregate grocery quantities from meals and household servings.
  */
 
-import { householdServingFactor } from './nutrition.js';
 import { formatGroceryItem } from './portions.js';
+import { scaleIngredientsForHousehold } from './householdPortions.js';
 
 function roundQty(value) {
   return Math.round(value * 100) / 100;
@@ -14,25 +14,20 @@ function itemKey(name, unit) {
 }
 
 export function buildGroceryList(meals, household = {}) {
-  const factor = householdServingFactor({
-    adultServings: household.adultServings == null ? 1 : household.adultServings,
-    littleKidServings: household.littleKidServings == null ? 0 : household.littleKidServings,
-    kidScale: household.kidScale,
-  });
   const totals = new Map();
 
   (meals || []).forEach((meal) => {
     if (!meal) {
       return;
     }
-    (meal.ingredients || []).forEach((ingredient) => {
+    scaleIngredientsForHousehold(meal.ingredients, household).forEach((ingredient) => {
       const key = itemKey(ingredient.name, ingredient.unit);
       const current = totals.get(key) || {
         name: ingredient.name,
         unit: ingredient.unit,
         quantity: 0,
       };
-      current.quantity += Number(ingredient.quantity || 0) * factor;
+      current.quantity += Number(ingredient.quantity || 0);
       totals.set(key, current);
     });
   });

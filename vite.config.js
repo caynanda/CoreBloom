@@ -7,7 +7,19 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.ico', 'apple-touch-icon.png'],
+      includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'CoreBloom-logo.jpg', 'CoreBloom-logo.png'],
+      workbox: {
+        runtimeCaching: [
+          {
+            urlPattern: /\/exercises\/.*\.webp$/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'exercise-animations',
+              expiration: { maxEntries: 100, maxAgeSeconds: 60 * 60 * 24 * 30 },
+            },
+          },
+        ],
+      },
       manifest: {
         name: 'CoreBloom',
         short_name: 'CoreBloom',

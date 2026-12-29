@@ -1,7 +1,9 @@
 import React from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { getExerciseById } from '../data/exercises.js';
-import { FigureStage } from './Figure.jsx';
+import { EXERCISE_MEDIA_CREDIT } from '../data/exerciseMedia.js';
+import { getProfile } from '../lib/appState.js';
+import ExerciseAnimation from './ExerciseAnimation.jsx';
 
 export default function FormGuide() {
   const { exerciseId } = useParams();
@@ -34,22 +36,10 @@ export default function FormGuide() {
         Back
       </button>
       <h1>{exercise.name}</h1>
-      <p className="muted">Start and end positions, plus a looping figure so you can check the path of the movement.</p>
-
-      <div className="pose-pair">
-        <article className="card">
-          <div className="kicker">Start</div>
-          <FigureStage poseKey={exercise.pose} exerciseId={exercise.id} phase="start" label={`${exercise.name} start`} />
-        </article>
-        <article className="card">
-          <div className="kicker">End</div>
-          <FigureStage poseKey={exercise.pose} exerciseId={exercise.id} phase="end" label={`${exercise.name} end`} />
-        </article>
-      </div>
+      <p className="muted">Watch the looping animation, then check the cues before you start.</p>
 
       <article className="card">
-        <div className="kicker">Looping motion</div>
-        <FigureStage poseKey={exercise.pose} exerciseId={exercise.id} phase="loop" label={`${exercise.name} motion`} />
+        <ExerciseAnimation exerciseId={exercise.id} label={`${exercise.name} animation`} profile={getProfile()} />
       </article>
 
       <article className="card">
@@ -63,6 +53,13 @@ export default function FormGuide() {
         <h2>Common mistakes</h2>
         {exercise.mistakes.map((item) => <div className="warn" key={item}>{item}</div>)}
       </article>
+
+      <p className="credit-line">
+        Animation from{' '}
+        <a href={EXERCISE_MEDIA_CREDIT.url}>{EXERCISE_MEDIA_CREDIT.name}</a>
+        {' '}by {EXERCISE_MEDIA_CREDIT.author}, licensed under{' '}
+        <a href={EXERCISE_MEDIA_CREDIT.licenseUrl}>{EXERCISE_MEDIA_CREDIT.license}</a>.
+      </p>
     </div>
   );
 }
